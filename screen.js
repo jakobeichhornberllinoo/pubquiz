@@ -205,13 +205,33 @@
   }
   requestAnimationFrame(tick);
 
+  // ---------- Vollbild ----------
+  const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  function toggleFs() {
+    const el = document.documentElement;
+    if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else { const r = (el.requestFullscreen || el.webkitRequestFullscreen).call(el); if (r && r.catch) r.catch(() => {}); }
+  }
+  const fsBtn = $('fsBtn'); let fsHide = null;
+  const fsState = () => { document.body.classList.toggle('isfs', isFs()); };
+  document.addEventListener('fullscreenchange', fsState); document.addEventListener('webkitfullscreenchange', fsState);
+  fsBtn.addEventListener('click', (e) => { e.stopPropagation(); window.SFX.unlock(); toggleFs(); });
+  document.addEventListener('mousemove', () => { fsBtn.classList.add('on'); clearTimeout(fsHide); fsHide = setTimeout(() => fsBtn.classList.remove('on'), 2500); });
+  $('stage').addEventListener('dblclick', () => { if (!PREVIEW) toggleFs(); });
+  const startOv = $('startOv');
+  if (PREVIEW) startOv.remove();
+  else {
+    $('startFs').addEventListener('click', () => { window.SFX.unlock(); toggleFs(); startOv.remove(); });
+    $('startWin').addEventListener('click', () => { window.SFX.unlock(); startOv.remove(); });
+  }
+
   // ---------- Steuerung per Tastatur / Presenter ----------
   const act = (a, b) => window.C.host(a, b).catch((e) => window.C.toast(e.message, true));
   document.addEventListener('keydown', (e) => {
     if (!D || PREVIEW || e.target.tagName === 'INPUT') return;
     const k = e.key;
     const st = D.state;
-    if (k === 'f' || k === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); return; }
+    if (k === 'f' || k === 'F') { toggleFs(); return; }
     if (k === 'm' || k === 'M') { act('settings', { muted: !st.settings.muted }); return; }
     if (k === 'h' || k === 'H') { $('help').style.display = $('help').style.display === 'none' ? '' : 'none'; return; }
     if (Date.now() < busyUntil && !['Shift', 'Control', 'Alt', 'Meta'].includes(k)) { e.preventDefault(); skip(); return; }
