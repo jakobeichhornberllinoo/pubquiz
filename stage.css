@@ -436,3 +436,33 @@ body { font-family: var(--body); color: #fff; }
   *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; }
   .cdown { display: none; }
 }
+
+/* ================= v3: Handy-Antworten, Bildfolien, Weihnachten ================= */
+.picw { position: absolute; inset: 0; background: #0A2864; z-index: 5; }
+.picw img { width: 100%; height: 100%; object-fit: contain; display: block; }
+/* Wer lag richtig – ersetzt die Zeile „Wusstet ihr“ bis zum nächsten Klick */
+.results { position: absolute; left: 80px; right: 160px; bottom: 110px; min-height: 120px; background: var(--card); border-radius: 18px; padding: 18px 28px; }
+.results .rh { display: block; color: var(--yel); letter-spacing: 4px; font-size: 17px; margin-bottom: 12px; }
+.rchips { display: flex; flex-wrap: wrap; gap: 10px 12px; }
+.rchip { display: inline-flex; align-items: center; gap: 10px; padding: 9px 16px; border-radius: 30px; background: rgba(255,255,255,.07); font-size: 23px; color: var(--muted); }
+.rchip i { width: 13px; height: 13px; border-radius: 50%; background: var(--tc); flex: none; }
+.rchip b { font-weight: bold; max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rchip small { font-size: 18px; color: var(--soft); max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rchip em { font-style: normal; font-family: var(--head); font-size: 20px; }
+.rchip.ok { background: var(--ok); color: #053; } .rchip.ok small { color: #064; }
+.t-a .aslide .ans { top: 290px; }
+/* Weihnachten */
+#stage.xmas { --mag: #E8364F; --yel: #F6C453; }
+#stage.xmas::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0; opacity: .5;
+  background-image: radial-gradient(3px 3px at 30px 40px, #fff, transparent), radial-gradient(4px 4px at 140px 160px, #fff, transparent), radial-gradient(2.5px 2.5px at 250px 80px, #fff, transparent),
+    radial-gradient(2px 2px at 330px 220px, #fff, transparent), radial-gradient(3.5px 3.5px at 420px 30px, #fff, transparent), radial-gradient(2px 2px at 520px 180px, #fff, transparent);
+  background-size: 560px 260px; animation: xsnow 18s linear infinite; }
+#stage.xmas #content { z-index: 1; }
+#stage.xmas::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 10px; z-index: 2; pointer-events: none;
+  background: repeating-linear-gradient(90deg, #E8364F 0 40px, #F6C453 40px 80px, #2FA36B 80px 120px); opacity: .85; }
+@keyframes xsnow { from { background-position: 0 0; } to { background-position: 120px 260px; } }
+.preview #stage.xmas::before { animation: none; }
+@media (prefers-reduced-motion: reduce) { #stage.xmas::before { animation: none; } }
+.xtree { font-size: 330px; line-height: 1; filter: drop-shadow(0 20px 40px rgba(0,0,0,.35)); }
+.title-wrap .xtree { position: absolute; right: 120px; top: 50%; transform: translateY(-50%); }
+.xtree.sm { font-size: 170px; margin-bottom: 10px; }

@@ -61,6 +61,9 @@
     ['first', 'second', 'third', 'special'].forEach((k) => { out.intro.awards[k] = str((si.awards || {})[k]) || out.intro.awards[k]; });
     ['title', 'sub', 'meta'].forEach((k) => { out.intro.outro[k] = str((si.outro || {})[k]) || (k === 'title' ? out.intro.outro.title : ''); });
     if (str((si.outro || {}).img)) out.intro.outro.img = str(si.outro.img); // Bild auf der Danke-Folie, z. B. QR-Code
+    // Bildfolien ganz am Anfang (z. B. Vorstellung des Vereins), als Bild-Adressen
+    const slides = (Array.isArray(si.slides) ? si.slides : []).map(str).filter(Boolean);
+    if (slides.length) out.intro.slides = slides;
 
     // Runden: neu durchnummerieren, alte Nummern merken
     const rIn = Array.isArray(src.rounds) && src.rounds.length ? src.rounds : [{ no: 1, name: 'Runde 1' }];
@@ -98,6 +101,9 @@
       if (type === 'img') { q.img = str(s.img); if (!q.img) warn(where, 'Bild fehlt.'); }
       if (type === 'open' || type === 'est') { q.answer = str(s.answer); if (!q.answer) warn(where, 'Die Lösung fehlt.'); }
       if (type === 'est') q.unit = str(s.unit);
+      // Handy-Antworten: Zahlenwert der Schätzfrage und erlaubte Schreibweisen der offenen Frage
+      if (type === 'est') { const v = Number(String(s.val == null ? '' : s.val).replace(',', '.')); if (String(s.val == null ? '' : s.val).trim() !== '' && isFinite(v)) q.val = v; }
+      if (type === 'open') { const acc = (Array.isArray(s.accept) ? s.accept : []).map(str).filter(Boolean); if (acc.length) q.accept = acc; }
       if (type === 'order') {
         const items = (Array.isArray(s.items) ? s.items : []).map((it) => ({ t: str(it && it.t), y: str(it && it.y) })).filter((it) => it.t || it.y).slice(0, MAX_OPTS);
         if (items.length < 2) { warn(where, 'Mindestens zwei Elemente nötig.'); while (items.length < 2) items.push({ t: '–', y: '' }); }

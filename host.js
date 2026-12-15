@@ -89,10 +89,23 @@
     const vals = valuesFor(q);
     const done = D.state.teams.filter((t) => sc[t.id] !== undefined).length;
     const hint = q.type === 'est' ? 'Schätzfrage: nächstes Team 2, zweitnächstes 1 (+ Bonus).' : q.bonus ? `Hauptantwort ${q.pts}, mit Bonus ${q.pts + q.bonus}.` : '';
-    return `<div class="box"><h3>PUNKTE FRAGE ${q.no} · ${done}/${D.state.teams.length} EINGETRAGEN</h3>${hint ? `<div class="small">${hint}</div>` : ''}
-      ${D.state.teams.map((t) => `<div class="srow"><div class="tn"><span class="dot" style="--tc:${t.color}"></span><span>${esc(t.name)}</span></div>
+    // Handy-Antworten: Antwort und Vorschlag der Automatik; Antippen überstimmt, nochmal Antippen gibt an die Automatik zurück
+    const phone = F.phone(D.quiz);
+    const ans = (D.state.answers || {})[key] || {}; const man = (D.state.manual || {})[key] || {};
+    const nAns = Object.keys(ans).length;
+    const aTxt = (a) => (q.opts ? `${LET[a.v]}) ${q.opts[a.v]}` : String(a.v));
+    const aLine = (t) => {
+      if (!phone) return '';
+      const a = ans[t.id];
+      const tag = sc[t.id] === undefined ? '' : man[t.id] ? '<em class="tag hand">von dir</em>' : '<em class="tag auto">automatisch</em>';
+      return `<div class="aline">${a ? `<b>${esc(aTxt(a))}</b>` : '<span class="muted">– noch keine Antwort –</span>'}${tag}</div>`;
+    };
+    const head = phone ? `ANTWORTEN FRAGE ${q.no} · ${nAns}/${D.state.teams.length} ABGEGEBEN` : `PUNKTE FRAGE ${q.no} · ${done}/${D.state.teams.length} EINGETRAGEN`;
+    const phint = phone ? 'Punkte werden automatisch vergeben. Zahl antippen = überstimmen, gleiche Zahl nochmal = zurück zur Automatik. Ohne Antwort gibt es beim Aufdecken 0.' : '';
+    return `<div class="box"><h3>${head}</h3>${hint || phint ? `<div class="small">${[phint, hint].filter(Boolean).join(' ')}</div>` : ''}
+      ${D.state.teams.map((t) => `<div class="srow ${phone ? 'wa' : ''}"><div class="tn"><span class="dot" style="--tc:${t.color}"></span><span>${esc(t.name)}</span></div>
         <div class="vals">${vals.map((v) => `<button data-sc="${key}|${t.id}|${v}" class="${sc[t.id] === v ? 'on' : ''} ${v === 0 ? 'zero' : ''}">${v}</button>`).join('')}</div>
-        <span class="tot">${tot[t.id]}</span></div>`).join('') || '<div class="small">Noch keine Teams.</div>'}</div>`;
+        <span class="tot">${tot[t.id]}</span>${aLine(t)}</div>`).join('') || '<div class="small">Noch keine Teams.</div>'}</div>`;
   }
   function buzzBox() {
     const st = D.state; const bz = st.buzz;

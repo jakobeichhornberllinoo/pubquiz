@@ -7,6 +7,8 @@
   let token = null; let teamId = null;
   let pending = false; // Buzz unterwegs
   let wake = null;
+  let myAns = { no: null, v: null }; // eigene Antwort zur laufenden Frage (Handy-Antworten)
+  let sending = false;
   try { token = localStorage.getItem(window.C.sk('asium_token')); teamId = localStorage.getItem(window.C.sk('asium_team')); } catch (e) { /* */ }
 
   const store = () => { try { localStorage.setItem(window.C.sk('asium_token'), token || ''); localStorage.setItem(window.C.sk('asium_team'), teamId || ''); } catch (e) { /* */ } };
@@ -54,6 +56,58 @@
   $('game').addEventListener('pointerdown', (e) => { if (e.target.closest('#bz')) { e.preventDefault(); buzz(); } });
   $('game').addEventListener('contextmenu', (e) => { if (e.target.closest('#bz')) e.preventDefault(); }); // langes Drücken: kein Menü
 
+  // ---------- Antworten (Hauptrunde auf dem Handy) ----------
+  async function sendAnswer(no, v) {
+    if (sending || !token) return;
+    sending = true;
+    try {
+      const r = await window.C.api('/api/team/answer', { token, no, v });
+      myAns = { no: r.no, v: r.v }; lastHtml = ''; render();
+      window.C.toast('Antwort gespeichert ✓'); if (navigator.vibrate) navigator.vibrate(40);
+    } catch (err) { window.C.toast(err.message, true); }
+    sending = false;
+  }
+  $('game').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ans]'); if (!b || !P) return;
+    sendAnswer(P.slide.no, Number(b.dataset.ans));
+  });
+  $('game').addEventListener('submit', (e) => {
+    if (e.target.id !== 'aform') return;
+    e.preventDefault();
+    const v = $('ain').value.trim();
+    if (!v) { window.C.toast('Bitte erst eine Antwort eingeben.', true); return; }
+    $('ain').blur();
+    sendAnswer(P.slide.no, v);
+  });
+  async function fetchMine() {
+    try { const r = await window.C.api('/api/team/mine', { token }); if (r.no != null) { myAns = { no: r.no, v: r.v }; lastHtml = ''; render(); } } catch (e) { /* */ }
+  }
+  const ansText = (s, v) => (s.opts && v != null && v !== '' ? `${LET[v]}) ${s.opts[v]}` : String(v == null ? '' : v));
+  function answerPanel(s) {
+    const mine = myAns.no === s.no ? myAns.v : null;
+    let inp;
+    if (s.opts) inp = `<div class="popts">${s.opts.map((o, i) => `<button type="button" class="popt achoice ${mine === i ? 'sel' : ''}" data-ans="${i}"><span class="l">${LET[i]}</span>${esc(o)}</button>`).join('')}</div>`;
+    else {
+      const est = s.qtype === 'est';
+      inp = `<form id="aform" class="aform" data-no="${s.no}" autocomplete="off"><input id="ain" ${est ? 'inputmode="decimal"' : ''} maxlength="120" placeholder="${est ? 'Eure Schätzung (Zahl)' : 'Eure Antwort'}" enterkeyhint="send">
+        <button class="btn pri">${mine != null ? 'Ändern' : 'Abschicken'}</button></form>${est && s.unit ? `<div class="hint2">${icon('pen')} ${esc(s.unit)}</div>` : ''}`;
+    }
+    const stat = mine != null ? `<div class="astat ok">${icon('check')}<div><small>EURE ANTWORT</small><b>${esc(ansText(s, mine))}</b><span>Ändern geht bis zur Auflösung.</span></div></div>`
+      : '<div class="astat">Noch keine Antwort abgegeben.</div>';
+    return `<div class="panel"><div class="lab">FRAGE ${s.no} VON ${s.total} · ${esc(s.cat)}</div><div class="q">${esc(s.q)}</div>${inp}${stat}${timerHtml()}</div>`;
+  }
+  function resultPanel(s, me) {
+    const mine = myAns.no === s.no ? myAns.v : null;
+    let res = '';
+    if (s.res && s.res[me.id] !== undefined) {
+      const p = Number(s.res[me.id]) || 0;
+      res = p > 0 ? `<div class="ares ok">${icon('check')}<b>Richtig! +${p} ${p === 1 ? 'Punkt' : 'Punkte'}</b></div>` : `<div class="ares bad">${icon('times')}<b>Diesmal leider nicht</b></div>`;
+    }
+    return `<div class="panel"><div class="lab">LÖSUNG ZU FRAGE ${s.no}</div><div class="q">${esc(s.q)}</div>
+      ${mine != null ? `<div class="hint2">Eure Antwort: <b>${esc(ansText(s, mine))}</b></div>` : '<div class="hint2">Ihr habt keine Antwort abgegeben.</div>'}
+      ${s.answer ? `<div class="pans"><small>LÖSUNG</small>${esc(s.answer)}</div>` : '<div class="hint2">Die Lösung kommt gleich auf dem Beamer …</div>'}${res}</div>`;
+  }
+
   // ---------- Darstellung ----------
   function meCard(me, rankList) {
     const sc = P.phoneScores && me.pts != null ? `<div class="sc"><b>${me.pts}</b><span>Punkte · Platz ${me.rank}</span></div>` : '';
@@ -77,6 +131,8 @@
       return `<div class="panel winner" style="--tc:${me.color}">${icon(mine.special ? 'star' : mine.place === 1 ? 'crown' : 'trophy')}
         <div class="pl">${mine.special ? 'SONDERPREIS' : `PLATZ ${mine.place}`}</div><div class="aw">${esc(mine.award || '')}</div><p>Kommt nach vorne!</p></div>`;
     }
+    if (P.answerMode && s.type === 'q') return answerPanel(s);
+    if (P.answerMode && s.type === 'a') return resultPanel(s, me) + (s.res ? ranking(me) : '');
     // Ohne Spiegelung ruhen die Handys während der Hauptrunden
     if (!P.mirror && (s.type === 'q' || s.type === 'a')) return rest('mobile', 'Handy weglegen', 'Fragen stehen auf dem Beamer, Antworten kommen auf den Zettel. Wir sehen uns im Buzzer-Finale.');
     if (s.type === 'q') {
@@ -121,14 +177,14 @@
       }
       return `<div class="panel">${head}<div class="buzzwrap">${btn}<div class="bstate">${st}</div></div></div>`;
     }
-    const handyWeg = 'Ihr braucht das Handy erst im Buzzer-Finale wieder. Es meldet sich dann mit Vibration.';
+    const handyWeg = P.answerMode ? 'Handy bereithalten: Ihr antwortet bei jeder Frage hier. Schaut nach vorne.' : 'Ihr braucht das Handy erst im Buzzer-Finale wieder. Es meldet sich dann mit Vibration.';
     const idle = {
       title: ['users', 'Gleich geht’s los', 'Schaut nach vorne – die Moderation startet gleich.'],
       eil: ['bell', 'Eilmeldung', 'Schaut nach vorne.'],
-      join: ['check', 'Ihr seid angemeldet!', 'Weitere Handys eures Teams können noch beitreten. Danach: Handy weglegen.'],
+      join: ['check', 'Ihr seid angemeldet!', P.answerMode ? 'Dieses Handy ist euer Antwort-Handy. Lasst es offen – die Fragen kommen hierher.' : 'Weitere Handys eures Teams können noch beitreten. Danach: Handy weglegen.'],
       rules: ['mobile', 'Handy weglegen', handyWeg],
       points: ['mobile', 'Handy weglegen', handyWeg],
-      go: ['mobile', 'Handy weglegen – los geht’s!', 'Zettel und Stift bereit? Wir sehen uns im Buzzer-Finale.'],
+      go: P.answerMode ? ['check', 'Los geht’s!', 'Gleich kommt die erste Frage auf dieses Handy.'] : ['mobile', 'Handy weglegen – los geht’s!', 'Zettel und Stift bereit? Wir sehen uns im Buzzer-Finale.'],
       div: ['mobile', s.name ? `Runde ${s.round}: ${s.name}` : 'Neue Runde', handyWeg],
       score: ['trophy', 'Zwischenstand', 'Schaut auf den Beamer.'],
       tie_q: ['pen', 'Stechfrage', 'Nur bei Gleichstand – Zahl auf den Zettel.'],
@@ -137,7 +193,7 @@
       ceremony: ['trophy', 'Siegerehrung', 'Applaus für alle Teams!'],
       thanks: ['crown', 'Danke fürs Mitspielen!', 'Mehr von ASIUM: Vorträge, Exkursionen, Stammtische.'],
     }[s.type] || ['eye', 'Schaut nach vorne', ''];
-    const calm = idle[0] === 'mobile';
+    const calm = idle[0] === 'mobile' && !P.answerMode;
     return (calm ? rest(idle[0], idle[1], idle[2]) : `<div class="panel idle">${icon(idle[0])}<h2>${esc(idle[1])}</h2><p>${esc(idle[2])}</p></div>`) + (['score', 'join'].includes(s.type) ? ranking(me) : '');
   }
 
@@ -158,7 +214,13 @@
       return;
     }
     const html = meCard(me) + body(me);
-    if (html !== lastHtml) { $('game').innerHTML = html; lastHtml = html; }
+    if (html !== lastHtml) {
+      // getippte Antwort und Fokus über das Neuzeichnen retten
+      const old = $('ain'); const keep = old && { no: old.form.dataset.no, v: old.value, f: document.activeElement === old };
+      $('game').innerHTML = html; lastHtml = html;
+      const n = $('ain');
+      if (n && keep && n.form.dataset.no === keep.no) { n.value = keep.v; if (keep.f) n.focus(); }
+    }
   }
 
   function tick() {
@@ -175,7 +237,7 @@
   }
   requestAnimationFrame(tick);
 
-  let prevOpen = false, prevFirst = null, prevType = null, prevPodium = false;
+  let prevOpen = false, prevFirst = null, prevType = null, prevPodium = false, prevNo = null;
   const vib = (p) => { if (navigator.vibrate) navigator.vibrate(p); };
   window.FX.init(document.body);
   (async () => {
@@ -200,6 +262,7 @@
       const finale = t === 'buzzintro' || t === 'board';
       if (finale && prevType && !['buzzintro', 'board'].includes(prevType)) vib([200, 100, 200, 100, 400]);
       document.body.classList.toggle('buzzing', finale);
+      document.body.classList.toggle('xmas', P.theme === 'xmas');
       if (b.open && !prevOpen) vib(150);
       const f = b.queue.length ? b.queue[0].team : null;
       if (f === teamId && prevFirst !== teamId) vib([100, 50, 100]);
@@ -207,7 +270,9 @@
       const me = teamId && P.teams.find((x) => x.id === teamId);
       const won = !!(me && (P.podium || []).some((x) => x.team === teamId));
       if (won && !prevPodium && prevType) { vib([300, 100, 300, 100, 600]); window.FX.confetti([me.color, '#fff', '#FFC93C'], 160); }
-      prevOpen = b.open; prevFirst = f; prevType = t; prevPodium = won;
+      if (P.answerMode && (t === 'q' || t === 'a') && myAns.no !== P.slide.no && teamId) { myAns = { no: P.slide.no, v: null }; fetchMine(); }
+      if (P.answerMode && t === 'q' && (prevType !== 'q' || prevNo !== P.slide.no)) vib(80);
+      prevOpen = b.open; prevFirst = f; prevType = t; prevPodium = won; prevNo = P.slide.no;
       render();
     }, (ok) => $('offline').classList.toggle('on', !ok));
   }

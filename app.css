@@ -273,3 +273,35 @@ input[type=range] { accent-color: var(--mag); width: 180px; }
 #bz, .bigbuzz { -webkit-touch-callout: none; }
 body.buzzing { overscroll-behavior: none; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; } }
+
+/* Handy-Antworten in der Hauptrunde */
+button.popt.achoice { width: 100%; background: var(--navy); border-radius: 12px; justify-content: flex-start; height: auto; border: 3px solid transparent; color: #fff; font: inherit; font-weight: bold; text-align: left; cursor: pointer; padding: 14px 13px; }
+button.popt.achoice:active { transform: scale(.98); }
+button.popt.achoice.sel { border-color: var(--yel); background: var(--card2); }
+button.popt.achoice.sel .l { background: var(--yel); }
+.aform { display: flex; gap: 8px; margin-top: 14px; }
+.aform input { flex: 1; min-width: 0; font: inherit; font-size: 19px; padding: 14px; border-radius: 12px; border: 2px solid var(--card2); background: #fff; color: #0A2864; }
+.aform .btn { padding: 14px 16px; }
+.astat { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,.06); color: var(--soft); font-size: 14px; display: flex; gap: 10px; align-items: center; }
+.astat.ok { background: rgba(54,211,153,.15); color: #fff; }
+.astat.ok > .ic { color: var(--ok); font-size: 22px; flex: none; }
+.astat small { display: block; font-size: 11px; letter-spacing: 2px; color: var(--ok); }
+.astat b { display: block; font-size: 18px; margin: 2px 0; word-break: break-word; }
+.astat span { font-size: 12px; color: var(--soft); }
+.ares { margin-top: 14px; border-radius: 12px; padding: 14px; display: flex; gap: 10px; align-items: center; font-size: 19px; }
+.ares.ok { background: var(--ok); color: #053; } .ares.bad { background: rgba(242,85,122,.25); }
+
+/* Weihnachtsdesign */
+body.xmas { --mag: #E8364F; --yel: #F6C453; }
+body.xmas::before { content: ''; position: fixed; inset: -10% 0 0; pointer-events: none; z-index: 0; opacity: .55;
+  background-image: radial-gradient(2px 2px at 20px 30px, #fff, transparent), radial-gradient(3px 3px at 90px 120px, #fff, transparent), radial-gradient(2px 2px at 160px 60px, #fff, transparent), radial-gradient(1.5px 1.5px at 240px 160px, #fff, transparent), radial-gradient(2.5px 2.5px at 300px 40px, #fff, transparent);
+  background-size: 320px 200px; animation: snow 14s linear infinite; }
+body.xmas > * { position: relative; z-index: 1; }
+@keyframes snow { from { background-position: 0 0; } to { background-position: 60px 200px; } }
+@media (prefers-reduced-motion: reduce) { body.xmas::before { animation: none; } }
+
+/* Moderation: Handy-Antworten neben den Punkten */
+.srow .aline { flex: 1 0 100%; padding-left: 22px; font-size: 15px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.srow .aline b { color: var(--yel); word-break: break-word; }
+.tag { font-style: normal; font-size: 11px; letter-spacing: 1px; padding: 2px 7px; border-radius: 8px; text-transform: uppercase; }
+.tag.auto { background: rgba(79,179,240,.2); color: var(--sky); } .tag.hand { background: rgba(240,77,184,.25); color: #fff; }

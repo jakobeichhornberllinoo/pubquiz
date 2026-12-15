@@ -77,7 +77,7 @@
     $('muted').classList.toggle('on', !!st.settings.muted && !PREVIEW);
     const ctx = { quiz: D.quiz, flow: D.flow, state: st, joinUrl: D.joinUrl, room: D.online ? D.room : null };
     const r = window.Render.slide(ctx);
-    stage.className = 'bg-' + r.bg;
+    stage.className = 'bg-' + r.bg + ' t-' + r.type + (D.quiz.meta && D.quiz.meta.theme ? ' ' + D.quiz.meta.theme : '');
     const isNew = st.slide !== lastSlide;
     if (isNew) { seen = new Set(); lastSlide = st.slide; }
     if (r.html !== lastHtml) {

@@ -3,8 +3,9 @@
   function buildFlow(quiz) {
     const f = [];
     const add = (o) => f.push(o);
+    (quiz.intro.slides || []).forEach((src, i) => add({ type: 'pic', idx: i, label: `Vorstellung ${i + 1}` }));
     add({ type: 'title', label: 'Titel' });
-    add({ type: 'eil', label: 'Eilmeldung' });
+    if ((quiz.intro.eil || []).length) add({ type: 'eil', label: 'Eilmeldung' });
     add({ type: 'join', label: 'Teams anmelden (QR)' });
     add({ type: 'rules', label: 'Spielregeln' });
     add({ type: 'points', label: 'Punkte' });
@@ -29,6 +30,16 @@
   }
 
   function question(quiz, no) { return quiz.questions.find((q) => q.no === no); }
+  // Teams antworten in der Hauptrunde auf dem Handy statt auf Papier
+  const phone = (quiz) => !!(quiz.meta && quiz.meta.phoneAnswers);
+  // Lösungsfolie: Lösung (1), ggf. Bonus, dann wer richtig lag (nur mit Handy-Antworten), dann „Wusstet ihr“
+  function aSteps(quiz, q) {
+    const s = { ans: 1 }; let n = 1;
+    if (q.bonusQ) s.bonus = ++n;
+    if (phone(quiz)) s.res = ++n;
+    if (q.fact) s.fact = ++n;
+    return s;
+  }
 
   function maxStep(quiz, item, teamCount) {
     switch (item.type) {
@@ -36,7 +47,7 @@
       case 'a': {
         const q = question(quiz, item.no);
         if (!q) return 0;
-        return 1 + (q.bonusQ ? 1 : 0) + (q.fact ? 1 : 0);
+        return 1 + (q.bonusQ ? 1 : 0) + (phone(quiz) ? 1 : 0) + (q.fact ? 1 : 0);
       }
       case 'tie_a': return 2;
       case 'spare': return 2;
@@ -109,6 +120,6 @@
     return Math.max(0, Math.min(flow.length - 1, j));
   }
 
-  const api = { buildFlow, maxStep, question, maxPoints, cardKey, totals, ranking, podiumTies, needsTiebreak, missingScores, stepIndex };
+  const api = { buildFlow, maxStep, question, phone, aSteps, maxPoints, cardKey, totals, ranking, podiumTies, needsTiebreak, missingScores, stepIndex };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Flow = api;
 })(this);

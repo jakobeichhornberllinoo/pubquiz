@@ -16,6 +16,7 @@
       slide: 0, step: 0,
       teams: teams || [], tokens: {},
       scores: {}, adjust: {},
+      answers: {}, manual: {}, // Handy-Antworten je Frage ('q3' → Team → { v, at }) und von Hand gesetzte Punkte
       timer: { dur: 0, endsAt: null, left: null },
       buzz: { card: null, open: false, queue: [], out: [], early: [], reveal: false, hint: 1, wrong: [] },
       used: {},
@@ -29,6 +30,7 @@
     const s = Object.assign(freshState(), raw || {});
     s.settings = Object.assign(freshState().settings, s.settings || {});
     s.overrides = s.overrides || {}; s.tieOrder = s.tieOrder || [];
+    s.answers = s.answers || {}; s.manual = s.manual || {};
     s.buzz = Object.assign(freshState().buzz, s.buzz || {});
     return s;
   }
@@ -38,7 +40,14 @@
     const { state, quiz, flow } = G;
     const item = flow[state.slide] || {};
     const slide = { type: item.type, label: item.label, idx: state.slide, step: state.step };
-    const mirror = state.settings.mirrorQuestions; // Fragen nur auf Wunsch aufs Handy
+    const answerMode = Flow.phone(quiz); // Teams antworten auf dem Handy
+    const mirror = state.settings.mirrorQuestions || answerMode; // Fragen nur auf Wunsch aufs Handy
+    if (answerMode && (item.type === 'q' || item.type === 'a')) {
+      const q = Flow.question(quiz, item.no); const key = 'q' + item.no;
+      // wer schon geantwortet hat (ohne Inhalt); Punkte erst, wenn der Beamer zeigt, wer richtig lag
+      slide.answered = Object.keys((state.answers || {})[key] || {});
+      if (q && item.type === 'a' && state.step >= Flow.aSteps(quiz, q).res) slide.res = Object.assign({}, state.scores[key] || {});
+    }
     if (mirror && (item.type === 'q' || item.type === 'a')) {
       const q = Flow.question(quiz, item.no);
       if (q) {
@@ -69,7 +78,7 @@
       if (state.step >= 4 && last && groups.length > 3) podium.push({ team: last.id, place: last.rank, award: aw.special, special: true });
     }
     return {
-      slide, mirror, podium,
+      slide, mirror, answerMode, podium, theme: (quiz.meta && quiz.meta.theme) || '',
       pause: state.pause,
       timer: state.timer,
       teams: state.teams.map((t) => {
@@ -91,6 +100,70 @@
     return cat && cat.cards[Number(ci)];
   }
   const teamExists = (G, id) => G.state.teams.some((t) => t.id === id);
+
+  // ---------- Handy-Antworten automatisch bewerten (die Moderation kann jede Bewertung überstimmen) ----------
+  const norm = (s) => String(s == null ? '' : s).toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ').trim();
+  function lev(a, b) {
+    if (a === b) return 0;
+    let prev = [...Array(b.length + 1).keys()];
+    for (let i = 1; i <= a.length; i++) {
+      const cur = [i];
+      for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+  // Rechtschreibung großzügig: je nach Länge 1–3 Tippfehler, Groß/Klein und Akzente egal, Zusatzwörter erlaubt
+  const tol = (n) => (n <= 3 ? 0 : n <= 6 ? 1 : n <= 11 ? 2 : 3);
+  function matchOpen(q, v) {
+    const a = norm(v); if (!a) return false;
+    const words = a.split(' ');
+    return [q.answer, ...(q.accept || [])].map(norm).filter(Boolean).some((c) => {
+      if (lev(a, c) <= tol(c.length)) return true;
+      // „Michail Gorbatschow“ trifft „Gorbatschow“: Wortfolge der Lösung irgendwo in der Antwort
+      const n = c.split(' ').length;
+      for (let i = 0; i + n <= words.length; i++) if (lev(words.slice(i, i + n).join(' '), c) <= tol(c.length)) return true;
+      return false;
+    });
+  }
+  // Zahl aus einer Handy-Eingabe: „1.340“, „1,5“, „182 Tsd.“, „5 %“, „2,9 Billionen“
+  function parseNum(v) {
+    let s = String(v == null ? '' : v).toLowerCase().replace(/\s+/g, '');
+    let f = 1;
+    [[/(billion|bio\.?$)/, 1e12], [/(milliard|mrd)/, 1e9], [/(million|mio)/, 1e6], [/(tausend|tsd|\dk$)/, 1e3]].some(([re, m]) => (re.test(s) ? ((f = m), true) : false));
+    const m = s.match(/-?\d[\d.,]*/); if (!m) return null;
+    s = m[0];
+    if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
+    else if (/^-?\d{1,3}(,\d{3})+$/.test(s) && f === 1) s = s.replace(/,/g, '');
+    else s = s.replace(/\.(?=.*\.)/g, '').replace(',', '.');
+    const n = Number(s) * f;
+    return isFinite(n) ? n : null;
+  }
+  // Punkte für eine Frage aus den Antworten neu berechnen; von Hand gesetzte Punkte bleiben unangetastet
+  function autoScore(G, q) {
+    const st = G.state; const key = 'q' + q.no;
+    const ans = (st.answers || {})[key] || {}; const man = (st.manual || {})[key] || {};
+    st.scores[key] = st.scores[key] || {};
+    const set = (id, p) => { if (!man[id]) st.scores[key][id] = p; };
+    if (q.type === 'est') {
+      const target = q.val != null ? q.val : parseNum(q.answer);
+      const d = Object.entries(ans).map(([id, a]) => ({ id, d: target == null || parseNum(a.v) == null ? Infinity : Math.abs(parseNum(a.v) - target) }));
+      const dists = [...new Set(d.filter((x) => x.d !== Infinity).map((x) => x.d))].sort((a, b) => a - b);
+      d.forEach((x) => set(x.id, x.d === dists[0] ? (q.pts || 2) : x.d === dists[1] ? 1 : 0));
+    } else {
+      Object.entries(ans).forEach(([id, a]) => {
+        const ok = q.opts ? Number(a.v) === q.correct : matchOpen(q, a.v);
+        set(id, ok ? (q.pts || 1) : 0);
+      });
+    }
+  }
+  // Ein Team hat (noch) keine Antwort abgegeben: 0 Punkte, sobald die Lösung kommt
+  function lockAnswers(G, q) {
+    const st = G.state; const key = 'q' + q.no;
+    st.scores[key] = st.scores[key] || {};
+    st.teams.forEach((t) => { if (st.scores[key][t.id] === undefined) st.scores[key][t.id] = 0; });
+  }
   // Zwischenstand erst, wenn alle Punkte der Runde eingetragen sind (oder die Moderation freigibt)
   function gateAt(G, n) {
     const it = G.flow[n]; const st = G.state;
@@ -104,7 +177,7 @@
   }
   function goSlide(G, i, stepAtEnd) {
     const st = G.state;
-    const n = clampSlide(G, i);
+    const n = clampSlide(G, i); const i0 = st.slide;
     st.gate = null;
     if (n !== st.slide) {
       st.timer = { dur: 0, endsAt: null, left: null };
@@ -113,7 +186,10 @@
     st.slide = n;
     st.step = stepAtEnd ? curMax(G) : 0;
     const it = G.flow[n];
+    if (it.type === 'a' && Flow.phone(G.quiz)) { const q = Flow.question(G.quiz, it.no); if (q) lockAnswers(G, q); }
     if (it.type === 'q') { const q = Flow.question(G.quiz, it.no); st.timer = { dur: (q && q.time) || 60, endsAt: null, left: (q && q.time) || 60 }; }
+    // Handy-Antworten: die Minute läuft sofort los (Antworten bleiben trotzdem bis zur Auflösung offen)
+    if (it.type === 'q' && Flow.phone(G.quiz) && n !== i0) st.timer.endsAt = G.now() + st.timer.dur * 1000;
     if (it.type === 'tie_q') st.timer = { dur: 45, endsAt: null, left: 45 };
   }
   function resetBuzz(G, card) {
@@ -181,9 +257,14 @@
     },
     score(G, b) {
       if (!teamExists(G, b.team)) throw new Error('Team unbekannt');
-      const sc = G.state.scores; sc[b.key] = sc[b.key] || {};
-      if (b.value === null || b.value === undefined || b.value === '') delete sc[b.key][b.team];
-      else sc[b.key][b.team] = Number(b.value);
+      const st = G.state; const sc = st.scores; sc[b.key] = sc[b.key] || {};
+      st.manual[b.key] = st.manual[b.key] || {};
+      if (b.value === null || b.value === undefined || b.value === '') {
+        // Löschen gibt die Bewertung an die Automatik zurück
+        delete sc[b.key][b.team]; delete st.manual[b.key][b.team];
+        const q = b.key.startsWith('q') && Flow.question(G.quiz, Number(b.key.slice(1)));
+        if (q && Flow.phone(G.quiz)) autoScore(G, q);
+      } else { sc[b.key][b.team] = Number(b.value); st.manual[b.key][b.team] = true; }
     },
     adjust(G, b) {
       if (!teamExists(G, b.team)) throw new Error('Team unbekannt');
@@ -262,7 +343,7 @@
     const newKeys = {}; Object.entries(keyIds(nq)).forEach(([k, id]) => { newKeys[id] = k; });
     const mapKey = (k) => (k.startsWith('q') || k.startsWith('b:') ? newKeys[oldIds[k]] : k);
     const remap = (obj) => { const o = {}; Object.entries(obj || {}).forEach(([k, v]) => { const n = mapKey(k); if (n) o[n] = v; }); return o; };
-    st.scores = remap(st.scores); st.used = remap(st.used);
+    st.scores = remap(st.scores); st.used = remap(st.used); st.answers = remap(st.answers); st.manual = remap(st.manual);
     if (st.buzz.card) st.buzz.card = mapKey(st.buzz.card) || null;
     // auf derselben Folie bleiben, auch wenn sie jetzt anders nummeriert ist
     const it = G.flow[st.slide] || {};
@@ -305,11 +386,33 @@
       bz.queue.sort((x, y) => x.t - y.t);
       return { status: 'queued', pos: bz.queue.findIndex((q) => q.team === t.id) + 1 };
     },
+    // Antwort in der Hauptrunde: geht, solange die Frage auf dem Beamer steht; ändern erlaubt
+    answer(G, b, t) {
+      const st = G.state; const it = G.flow[st.slide] || {};
+      if (!Flow.phone(G.quiz)) throw new Error('In diesem Quiz wird auf Papier geantwortet.');
+      const q = it.type === 'q' && Flow.question(G.quiz, it.no);
+      if (!q || Number(b.no) !== q.no) throw new Error('Zu spät – die Antwortzeit für diese Frage ist vorbei.');
+      let v = String(b.v == null ? '' : b.v).replace(/\s+/g, ' ').trim().slice(0, 120);
+      if (q.opts) { const i = Number(b.v); if (!(i >= 0 && i < q.opts.length)) throw new Error('Bitte eine Option wählen.'); v = i; }
+      else if (!v) throw new Error('Bitte eine Antwort eingeben.');
+      const key = 'q' + q.no;
+      st.answers[key] = st.answers[key] || {};
+      st.answers[key][t.id] = { v, at: Number(b.at) || G.now() };
+      autoScore(G, q);
+      return { no: q.no, v };
+    },
+    // eigene Antwort zur laufenden Frage (z. B. nach Neuladen des Handys)
+    mine(G, b, t) {
+      const it = G.flow[G.state.slide] || {};
+      if (it.type !== 'q' && it.type !== 'a') return { no: null };
+      const a = ((G.state.answers || {})['q' + it.no] || {})[t.id];
+      return { no: it.no, v: a ? a.v : null };
+    },
     leave(G, b, t, token) { delete G.state.tokens[token]; t.members = Math.max(0, (t.members || 1) - 1); },
   };
   // Team zu einem Token (Handy) finden
   const teamOf = (G, token) => { const id = G.state.tokens[token]; return id && G.state.teams.find((t) => t.id === id); };
 
-  const api = { freshState, loadState, publicState, host, team, teamOf, applyQuiz, newId, TEAM_COLORS };
+  const api = { matchOpen, parseNum, autoScore, freshState, loadState, publicState, host, team, teamOf, applyQuiz, newId, TEAM_COLORS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
 })(this);

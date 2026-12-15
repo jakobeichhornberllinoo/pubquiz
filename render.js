@@ -33,10 +33,14 @@
 
   // ---------- Folien ----------
   const S = {};
+  // Bildfolie (z. B. Vereinsvorstellung), bildschirmfüllend
+  S.pic = ({ quiz, item }) => `<div class="picw"><img src="${esc((quiz.intro.slides || [])[item.idx] || '')}" alt=""></div>`;
+  const phone = (quiz) => window.Flow.phone(quiz);
+  const xmas = (quiz) => (quiz.meta || {}).theme === 'xmas';
   S.title = ({ quiz }) => { const t = quiz.intro.title; return `<div class="title-wrap">
     <div class="tl"><div class="kick">${esc(t.kicker)}</div><div class="big mag">${esc(t.title)}</div><div class="tsub">${esc(t.sub)}</div>
-    <div class="tmeta">${esc(t.meta)}</div><div class="tmeta sky b">${quiz.questions.length} Fragen  ·  ${quiz.rounds.length} Runden  ·  Buzzer-Finale</div></div>
-    <img class="cheers" src="img/cheers.png" alt=""></div>`; };
+    <div class="tmeta">${esc(t.meta)}</div><div class="tmeta sky b">${quiz.questions.length} Fragen  ·  ${quiz.rounds.length} ${quiz.rounds.length === 1 ? 'Runde' : 'Runden'}  ·  Buzzer-Finale</div></div>
+    ${xmas(quiz) ? '<div class="xtree">🎄</div>' : '<img class="cheers" src="img/cheers.png" alt="">'}</div>`; };
 
   S.eil = ({ quiz, state }) => hdr('00', 'EILMELDUNG', 'zum Auftakt') + `<h1 class="h1">${esc(quiz.intro.eilTitle || 'Heute Abend')}</h1>
     <div class="eil">${quiz.intro.eil.map((l, i) => (state.step > i ? rv('e' + i, `<div class="eilrow"><b>${esc(l[0]).toUpperCase()}</b><span>${esc(l[1])}</span></div>`) : `<div class="eilrow ghost"></div>`)).join('')}</div>`;
@@ -50,26 +54,36 @@
     return hdr('01', 'TEAMFINDUNG', 'Anmeldung per Handy') + `<div class="join">
       <div class="qrcard"><div id="qr" data-url="${esc(joinUrl)}"></div><div class="qurl">${esc(short)}</div>${room ? `<div class="qcode">Code <b>${esc(room)}</b></div>` : ''}</div>
       <div class="jr"><h1 class="h1 nm">QR-Code scannen, Teamnamen eintragen</h1>
-        <p class="soft">${room ? 'Oder die Adresse öffnen und den Code eingeben.' : 'Gleiches WLAN wie der Quiz-Laptop.'} Mehrere Handys pro Team? Einfach dem Team beitreten.</p>
+        <p class="soft">${room ? 'Oder die Adresse öffnen und den Code eingeben.' : 'Gleiches WLAN wie der Quiz-Laptop.'} ${phone(quiz) ? 'Pro Team <b>ein</b> Handy – damit gebt ihr auch die Antworten ab.' : 'Mehrere Handys pro Team? Einfach dem Team beitreten.'}</p>
         <div class="jcount">${count}</div>
         <div class="jteams">${teams.map((t) => rv('t' + t.id, `<span class="jt" style="--tc:${t.color}"><i></i>${esc(t.name)}${t.members > 1 ? `<small>${t.members}</small>` : ''}</span>`, 'inl fly')).join('') || '<span class="muted it">Noch niemand angemeldet …</span>'}</div>
         <div class="ideas"><b>Ideen:</b> ${quiz.intro.teamIdeas.slice(0, 4).map(esc).join('  ·  ')}</div></div></div>`;
   };
 
-  S.rules = ({ quiz }) => hdr('02', 'SPIELREGELN', 'kurz & knapp') + `<div class="g2">${[
+  S.rules = ({ quiz }) => hdr('02', 'SPIELREGELN', 'kurz & knapp') + `<div class="g2">${(phone(quiz) ? [
+    ['list', `${quiz.questions.length} Fragen, dann das Buzzer-Finale`, 'Nach jeder Frage kommt die Lösung – und wer richtig lag. Nach Frage ' + quiz.questions.length + ' gibt es den Zwischenstand.'],
+    ['mobile', 'Antworten per Handy', 'A–D antippen, Zahl oder Text eintippen und abschicken. Ändern geht bis zur Auflösung.'],
+    ['clock', 'Eine Minute pro Frage', 'Unten läuft ein Zeitbalken – auch auf eurem Handy. Einigt euch im Team.'],
+    ['users', 'Fair bleiben', 'Ein Handy pro Team. Googeln gilt als Cyberangriff.'],
+  ] : [
     ['list', `${quiz.questions.length} Fragen in ${quiz.rounds.length} ${quiz.rounds.length === 1 ? 'Runde' : 'Runden'}`, 'Nach jeder Frage folgt die Lösung, nach jeder Runde ein Zwischenstand.'],
     ['users', 'Ein Team, eine Antwort', 'Einigt euch gemeinsam. Eine Person schreibt die Antwort auf den Zettel.'],
     ['clock', 'Die Uhr läuft mit', 'Unten läuft ein Zeitbalken – auch auf euren Handys. Ist er leer: Zettel abgeben.'],
     ['mobile', 'Handy weg – bis zum Finale', 'Angemeldet seid ihr. Im Buzzer-Finale weckt es euch. Googeln gilt als Cyberangriff.'],
-  ].map((r) => `<div class="rcard"><span class="circ sky">${icon(r[0])}</span><b>${r[1]}</b><p>${r[2]}</p></div>`).join('')}</div>`;
+  ]).map((r) => `<div class="rcard"><span class="circ sky">${icon(r[0])}</span><b>${r[1]}</b><p>${r[2]}</p></div>`).join('')}</div>`;
 
-  S.points = () => hdr('03', 'PUNKTE', 'so wird gezählt') + `<h1 class="h1">Wer wie viele Punkte bekommt</h1><div class="ptab">${[
+  const buzzPts = (quiz) => { const p = [...new Set(quiz.buzzer.flatMap((c) => c.cards.map((d) => d.pts)))].sort((a, b) => a - b); return p.length ? (p.length > 1 ? `${p[0]}–${p[p.length - 1]}` : String(p[0])) : '1–3'; };
+  S.points = ({ quiz }) => hdr('03', 'PUNKTE', 'so wird gezählt') + `<h1 class="h1">Wer wie viele Punkte bekommt</h1><div class="ptab">${(phone(quiz) ? [
+    ['1', 'Auswahlfrage (A–D)', 'richtige Option'], ['2', 'Offene Frage', 'richtige Antwort – kleine Tippfehler sind okay'],
+    ['2 / 1', 'Schätzfrage', 'nächstes Team / zweitnächstes Team'],
+    [buzzPts(quiz), 'Buzzer-Finale', 'Kartenwert, bei falscher Antwort −1'],
+  ] : [
     ['1', 'Normale Frage', 'richtige Antwort'], ['+1', 'Bonusfrage', 'nur nach richtiger Hauptantwort'],
     ['2 / 1', 'Schätzfrage', 'nächstes Team / zweitnächstes Team'], ['2', 'Reihenfolge', 'nur komplett richtig'],
     ['1–3', 'Buzzer-Finale', 'Kartenwert, bei falscher Antwort −1'],
-  ].map((r) => `<div class="prow"><span class="pv">${r[0]}</span><b>${r[1]}</b><span>${r[2]}</span></div>`).join('')}</div>`;
+  ]).map((r) => `<div class="prow"><span class="pv">${r[0]}</span><b>${r[1]}</b><span>${r[2]}</span></div>`).join('')}</div>`;
 
-  S.go = () => `<div class="center-wrap"><img class="cheers sm" src="img/cheers.png" alt=""><div class="huge">Let’s Go!</div><div class="sky b tsub2">Runde 1 beginnt</div></div>`;
+  S.go = ({ quiz }) => `<div class="center-wrap">${xmas(quiz) ? '<div class="xtree sm">🎁</div>' : '<img class="cheers sm" src="img/cheers.png" alt="">'}<div class="huge">Let’s Go!</div><div class="sky b tsub2">${quiz.rounds.length > 1 ? 'Runde 1 beginnt' : 'Die erste Frage kommt'}</div></div>`;
 
   S.div = ({ quiz, item }) => {
     const r = quiz.rounds.find((x) => x.no === item.round);
@@ -81,36 +95,59 @@
       <span class="chip cat lg">${range}  ·  ${qs.length} FRAGEN</span></div><div class="dnum">${r.no}</div></div>`;
   };
 
-  function qHeader(q, quiz, sol) {
-    return hdr(pad2(q.no), sol ? 'LÖSUNG' : 'FRAGE', `von ${quiz.questions.length}`, [{ t: q.cat, k: 'cat' }, { t: ptsTxt(q.pts || 1), k: 'pts' }]);
+  function qHeader(q, quiz, sol, state) {
+    const chips = [{ t: q.cat, k: 'cat' }, { t: ptsTxt(q.pts || 1), k: 'pts' }];
+    if (!sol && state && phone(quiz)) chips.push({ t: `${Object.keys((state.answers || {})['q' + q.no] || {}).length}/${state.teams.length} ANTWORTEN`, k: 'pts mag' });
+    return hdr(pad2(q.no), sol ? 'LÖSUNG' : 'FRAGE', `von ${quiz.questions.length}`, chips.filter((c) => c.t));
   }
 
-  S.q = ({ quiz, item }) => {
+  S.q = ({ quiz, item, state }) => {
     const q = window.Flow.question(quiz, item.no);
     if (!q) return '';
     let body = '';
     if (q.type === 'img') {
       body = `<div class="imgq"><div><h1 class="qt q-m">${esc(q.q)}</h1>${optStack(q, 'q')}</div><img src="${esc(q.img || 'img/bnd.png')}" alt=""></div>`;
-      return qHeader(q, quiz) + body + timer();
+      return qHeader(q, quiz, false, state) + body + timer();
     }
     body = `<h1 class="qt ${qsize(q.q)}">${esc(q.q)}</h1>`;
     if (q.type === 'mc' || q.type === 'tf') body += optGrid(q, 'q');
     else if (q.type === 'order') body += `<div class="order">${q.items.map((it, i) => `<div class="otile"><span class="let lg">${LET[i]}</span><b>${esc(it.t)}</b></div>`).join('')}</div>`;
     else {
       const hint = q.type === 'est' ? `<div class="ybox">${icon('pen')}<div><b>SCHÄTZFRAGE</b><span>${esc(q.unit || 'Zahl notieren')} – das nächste Team bekommt 2 Punkte, das zweitnächste 1.</span></div></div>`
-        : `<div class="ybox">${icon('pen')}<div><b>EURE ANTWORT</b><span>Gemeinsam einigen, aufschreiben, abgeben.</span></div></div>`;
+        : `<div class="ybox">${icon(phone(quiz) ? 'mobile' : 'pen')}<div><b>EURE ANTWORT</b><span>${phone(quiz) ? 'Gemeinsam einigen und aufs Handy tippen.' : 'Gemeinsam einigen, aufschreiben, abgeben.'}</span></div></div>`;
       body += hint;
       if (q.bonusQ) body += bonusBar(q, false);
     }
-    return qHeader(q, quiz) + body + timer();
+    return qHeader(q, quiz, false, state) + body + timer();
   };
+
+  // Wer lag richtig? (Handy-Antworten) – Schätzfragen sortiert nach Abstand, mit den getippten Zahlen
+  function resultsBox(quiz, state, q) {
+    const key = 'q' + q.no; const sc = state.scores[key] || {}; const ans = (state.answers || {})[key] || {};
+    const teams = state.teams.slice();
+    const short = (v) => { const t = String(v); return t.length > 22 ? t.slice(0, 21) + '…' : t; };
+    if (q.type === 'est') {
+      const target = q.val != null ? q.val : window.Engine.parseNum(q.answer);
+      const dist = (t) => { const a = ans[t.id]; const n = a && window.Engine.parseNum(a.v); return n == null || target == null ? Infinity : Math.abs(n - target); };
+      teams.sort((a, b) => dist(a) - dist(b) || (sc[b.id] || 0) - (sc[a.id] || 0));
+    } else teams.sort((a, b) => (sc[b.id] || 0) - (sc[a.id] || 0));
+    const okN = teams.filter((t) => (sc[t.id] || 0) > 0).length;
+    const chips = teams.map((t) => {
+      const p = Number(sc[t.id]) || 0; const a = ans[t.id];
+      const val = q.type === 'est' || q.type === 'open' ? `<small>${a ? esc(short(a.v)) : '–'}</small>` : q.opts ? `<small>${a ? LET[a.v] : '–'}</small>` : '';
+      return `<span class="rchip ${p > 0 ? 'ok' : ''}" style="--tc:${t.color}"><i></i><b>${esc(t.name)}</b>${val}<em>${p > 0 ? '+' + p : '0'}</em></span>`;
+    }).join('');
+    const head = q.type === 'est' ? 'AM NÄCHSTEN DRAN' : okN ? `RICHTIG: ${okN} VON ${teams.length} TEAMS` : 'DIESMAL LAG NIEMAND RICHTIG';
+    return `<div class="results"><b class="rh">${head}</b><div class="rchips">${chips}</div></div>`;
+  }
 
   S.a = ({ quiz, item, state }) => {
     const q = window.Flow.question(quiz, item.no);
     if (!q) return '';
     const st = state.step;
-    const bonusStep = q.bonusQ ? 2 : 99;
-    const factStep = 1 + (q.bonusQ ? 1 : 0) + 1;
+    const A = window.Flow.aSteps(quiz, q);
+    const bonusStep = A.bonus || 99;
+    const factStep = A.fact || 99;
     let body = `<div class="qsmall">${esc(q.q)}</div>`;
     if (q.type === 'img') {
       body += `<div class="imgq a"><div>${optStack(q, st >= 1 ? 'a1' : 'a0')}</div><img src="${esc(q.img || 'img/bnd.png')}" alt=""></div>`;
@@ -124,6 +161,8 @@
       body += st >= 1 ? rva('ans', answerCard(q.answer)) : `<div class="ans ghost"><b>LÖSUNG</b><strong>?</strong></div>`;
       if (q.bonusQ) body += st >= bonusStep ? rva('bon', bonusBar(q, true)) : bonusBar(q, false);
     }
+    // erst „wer lag richtig“, mit dem nächsten Klick ersetzt „Wusstet ihr“ diese Zeile
+    if (A.res && st >= A.res && st < factStep) body += rva('res', resultsBox(quiz, state, q));
     if (q.fact) body += st >= factStep ? rva('fact', fact(q.fact)) : '';
     return qHeader(q, quiz, true) + `<div class="aslide">${body}</div>`;
   };
@@ -148,13 +187,13 @@
       (list.length ? bars(list, prevList) : '<p class="muted it">Noch keine Teams angemeldet.</p>');
   };
 
-  S.buzzintro = () => hdr('04', 'BUZZER', 'das Finale') + `<h1 class="h1">Jetzt wird gebuzzert – auf euren Handys</h1>
-    <p class="lead">Vier Kategorien, je drei Karten mit steigendem Wert. Wer zuerst buzzert, antwortet.</p><div class="g2 sm">${[
+  S.buzzintro = ({ quiz }) => { const nc = quiz.buzzer.reduce((n, c) => n + c.cards.length, 0); return hdr('04', 'BUZZER', 'das Finale') + `<h1 class="h1">Jetzt wird gebuzzert – auf euren Handys</h1>
+    <p class="lead">${nc} Karten. Wer zuerst buzzert, sagt die Antwort laut.</p><div class="g2 sm">${[
     ['hand', 'Erst nach „Frei!“', 'Wer zu früh drückt, ist für diese Karte raus.'],
-    ['check', 'Richtig', 'Es gibt den Kartenwert: 1, 2 oder 3 Punkte.'],
+    ['check', 'Richtig', `Es gibt den Kartenwert: ${buzzPts(quiz)} ${buzzPts(quiz) === '1' ? 'Punkt' : 'Punkte'}.`],
     ['minus', 'Falsch', '1 Punkt Abzug, das nächste Team in der Reihe darf.'],
     ['flag', 'Wer wählt?', 'Das letzte Team der Wertung wählt zuerst, dann reihum.'],
-  ].map((r) => `<div class="rcard row"><span class="circ sky">${icon(r[0])}</span><div><b>${r[1]}</b><p>${r[2]}</p></div></div>`).join('')}</div>`;
+  ].map((r) => `<div class="rcard row"><span class="circ sky">${icon(r[0])}</span><div><b>${r[1]}</b><p>${r[2]}</p></div></div>`).join('')}</div>`; };
 
   function boardGrid(quiz, state) {
     // Symbol: eigenes, sonst passend zum Schlüssel oder zum Kartentyp
@@ -256,7 +295,7 @@
   S.thanks = ({ quiz }) => {
     const o = quiz.intro.outro;
     if (o.img) return `<div class="thanks-img"><div class="ti-text"><div class="huge">${esc(o.title)}</div><div class="sky b tsub2">${esc(o.sub)}</div><div class="soft tsub3">${esc(o.meta)}</div></div><img src="${esc(o.img)}" alt=""></div>`;
-    return `<div class="center-wrap"><img class="cheers sm" src="img/cheers.png" alt=""><div class="huge">${esc(o.title)}</div><div class="sky b tsub2">${esc(o.sub)}</div><div class="soft tsub3">${esc(o.meta)}</div></div>`;
+    return `<div class="center-wrap">${xmas(quiz) ? '<div class="xtree sm">🎄</div>' : '<img class="cheers sm" src="img/cheers.png" alt="">'}<div class="huge">${esc(o.title)}</div><div class="sky b tsub2">${esc(o.sub)}</div><div class="soft tsub3">${esc(o.meta)}</div></div>`;
   };
 
   S.spare = ({ quiz, item, state }) => {
