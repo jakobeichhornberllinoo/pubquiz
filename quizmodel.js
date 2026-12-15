@@ -63,6 +63,9 @@
     ['first', 'second', 'third', 'special'].forEach((k) => { out.intro.awards[k] = str((si.awards || {})[k]) || out.intro.awards[k]; });
     if (si.awards && 'special' in si.awards && !str(si.awards.special)) out.intro.awards.special = ''; // Sonderpreis bewusst weggelassen
     ['title', 'sub', 'meta'].forEach((k) => { out.intro.outro[k] = str((si.outro || {})[k]) || (k === 'title' ? out.intro.outro.title : ''); });
+    // Kommende Termine (Folie vor dem Dank)
+    const dl = (Array.isArray(si.dates) ? si.dates : []).map((d) => ({ date: str(d.date), time: str(d.time), title: str(d.title), sub: str(d.sub) })).filter((d) => d.date && d.title);
+    if (dl.length) out.intro.dates = dl;
     if (str((si.outro || {}).img)) out.intro.outro.img = str(si.outro.img); // Bild auf der Danke-Folie, z. B. QR-Code
     // Bildfolien ganz am Anfang (z. B. Vorstellung des Vereins), als Bild-Adressen
     const slides = (Array.isArray(si.slides) ? si.slides : []).map(str).filter(Boolean);

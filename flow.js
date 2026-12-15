@@ -25,6 +25,7 @@
     add({ type: 'tie_a', label: 'Stechfrage: Lösung' });
     add({ type: 'final', label: 'Endstand' });
     add({ type: 'ceremony', label: 'Siegerehrung' });
+    if ((quiz.intro.dates || []).length) add({ type: 'dates', label: 'Kommende Termine' });
     add({ type: 'thanks', label: 'Danke' });
     (quiz.spare || []).forEach((s, i) => add({ type: 'spare', idx: i, label: `Ersatzfrage ${i + 1}` }));
     return f;

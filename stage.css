@@ -517,3 +517,15 @@ body.isfs #fsBtn { display: none; }
 #startOv #startFs { font: bold 30px Arial; padding: 22px 44px; border: 0; border-radius: 18px; background: #E8364F; color: #fff; cursor: pointer; box-shadow: 0 10px 40px rgba(232,54,79,.45); }
 #startOv .lnk { background: none; border: 0; color: #C9D6EE; font: 17px Arial; text-decoration: underline; cursor: pointer; }
 #startOv small { color: #8FA3C8; font: 14px Arial; }
+
+/* Kommende Termine */
+.dlist { position: absolute; left: 80px; right: 80px; top: 300px; display: flex; flex-direction: column; gap: 22px; }
+.drow { display: flex; align-items: center; gap: 32px; background: var(--card); border-radius: 20px; padding: 22px 30px; }
+.drow .cal { width: 120px; flex: none; border-radius: 16px; overflow: hidden; text-align: center; background: #fff; color: var(--navy); box-shadow: 0 8px 24px rgba(0,0,0,.3); }
+.drow .cal small { display: block; background: var(--mag); color: #fff; font: bold 20px var(--body); letter-spacing: 3px; padding: 6px 0; }
+.drow .cal b { display: block; font: 58px var(--head); line-height: 1.2; padding: 4px 0 8px; }
+.drow .dt { color: var(--yel); font-size: 22px; font-weight: bold; letter-spacing: 1px; margin-bottom: 6px; }
+.drow > div > b { font-size: 36px; line-height: 1.2; }
+.drow p { margin: 8px 0 0; color: var(--soft); font-size: 24px; }
+.dfoot { position: absolute; left: 80px; bottom: 110px; font-size: 24px; color: var(--soft); }
+.dfoot b { color: #fff; }

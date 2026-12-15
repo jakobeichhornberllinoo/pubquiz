@@ -305,6 +305,11 @@
   };
 
   // Danke-Folie; mit eigenem Bild (z. B. QR-Code) steht es groß rechts neben dem Text
+  // Kommende Termine: Datum als Kalenderblatt, Titel, Zusatz
+  S.dates = ({ quiz }) => { const MON = ['JAN', 'FEB', 'MÄR', 'APR', 'MAI', 'JUN', 'JUL', 'AUG', 'SEP', 'OKT', 'NOV', 'DEZ'];
+    const cal = (d) => { const m = d.match(/(\d{1,2})\.(\d{1,2})\./); return m ? `<div class="cal"><small>${MON[Number(m[2]) - 1] || ''}</small><b>${Number(m[1])}</b></div>` : `<div class="cal"><b>${esc(d)}</b></div>`; };
+    return hdr('08', 'TERMINE', 'was als Nächstes kommt') + `<h1 class="h1">Kommt vorbei!</h1><div class="dlist">${quiz.intro.dates.map((d, i) => rv('d' + i, `<div class="drow">${cal(d.date)}<div><div class="dt">${esc(d.date)}${d.time ? ` · ${esc(d.time)}` : ''}</div><b>${esc(d.title)}</b>${d.sub ? `<p>${esc(d.sub)}</p>` : ''}</div></div>`)).join('')}</div>
+      <div class="dfoot">Alle Termine auch auf Instagram: <b>@asium_muenster</b></div>`; };
   S.thanks = ({ quiz }) => {
     const o = quiz.intro.outro;
     if (o.img) return `<div class="thanks-img"><div class="ti-text"><div class="huge">${esc(o.title)}</div><div class="sky b tsub2">${esc(o.sub)}</div><div class="soft tsub3">${esc(o.meta)}</div></div><img src="${esc(o.img)}" alt=""></div>`;
