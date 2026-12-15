@@ -37,9 +37,22 @@
   S.pic = ({ quiz, item }) => `<div class="picw"><img src="${esc((quiz.intro.slides || [])[item.idx] || '')}" alt=""></div>`;
   const phone = (quiz) => window.Flow.phone(quiz);
   const xmas = (quiz) => (quiz.meta || {}).theme === 'xmas';
+  // Show-Intro: Spot an, Logo, Schriftzug fällt Buchstabe für Buchstabe, Stempel – Ablauf rein per CSS
+  S.show = ({ quiz }) => { const sh = quiz.intro.show || {};
+    const letters = [...(sh.a || 'WEIHNACHTS')].map((c, i) => `<i style="--d:${(4.1 + i * 0.09).toFixed(2)}s">${esc(c)}</i>`).join('');
+    return `<div class="show">
+      <div class="spot s1"></div><div class="spot s2"></div><div class="halo"></div>
+      <div class="lights">${Array.from({ length: 22 }, (_, i) => `<b style="--i:${i}"></b>`).join('')}</div>
+      <div class="sh-logo"><span class="ring"></span><img src="img/logo.png" alt="ASIUM"></div>
+      <div class="sh-kick">${esc(sh.kicker || 'präsentiert')}</div>
+      <div class="sh-a">${letters}</div>
+      <div class="sh-b">${esc(sh.b || 'QUIZ')}</div>
+      ${sh.sub ? `<div class="sh-sub">${esc(sh.sub)}</div>` : ''}
+      <div class="deco d1">🎁</div><div class="deco d2">🎄</div><div class="deco d3">⭐</div><div class="deco d4">🎁</div>
+    </div>`; };
   S.title = ({ quiz }) => { const t = quiz.intro.title; return `<div class="title-wrap">
     <div class="tl"><div class="kick">${esc(t.kicker)}</div><div class="big mag">${esc(t.title)}</div><div class="tsub">${esc(t.sub)}</div>
-    <div class="tmeta">${esc(t.meta)}</div><div class="tmeta sky b">${quiz.questions.length} Fragen  ·  ${quiz.rounds.length} ${quiz.rounds.length === 1 ? 'Runde' : 'Runden'}  ·  Buzzer-Finale</div></div>
+    <div class="tmeta">${esc(t.meta)}</div>${t.hideFacts ? '' : `<div class="tmeta sky b">${quiz.questions.length} Fragen  ·  ${quiz.rounds.length} ${quiz.rounds.length === 1 ? 'Runde' : 'Runden'}  ·  Buzzer-Finale</div>`}</div>
     ${xmas(quiz) ? '<div class="xtree">🎄</div>' : '<img class="cheers" src="img/cheers.png" alt="">'}</div>`; };
 
   S.eil = ({ quiz, state }) => hdr('00', 'EILMELDUNG', 'zum Auftakt') + `<h1 class="h1">${esc(quiz.intro.eilTitle || 'Heute Abend')}</h1>
@@ -64,12 +77,12 @@
     ['list', `${quiz.questions.length} Fragen, dann das Buzzer-Finale`, 'Nach jeder Frage kommt die Lösung – und wer richtig lag. Nach Frage ' + quiz.questions.length + ' gibt es den Zwischenstand.'],
     ['mobile', 'Antworten per Handy', 'A–D antippen, Zahl oder Text eintippen und abschicken. Ändern geht bis zur Auflösung.'],
     ['clock', 'Eine Minute pro Frage', 'Unten läuft ein Zeitbalken – auch auf eurem Handy. Einigt euch im Team.'],
-    ['users', 'Fair bleiben', 'Ein Handy pro Team. Googeln gilt als Cyberangriff.'],
+    ['users', 'Fair bleiben', 'Ein Handy pro Team.'],
   ] : [
     ['list', `${quiz.questions.length} Fragen in ${quiz.rounds.length} ${quiz.rounds.length === 1 ? 'Runde' : 'Runden'}`, 'Nach jeder Frage folgt die Lösung, nach jeder Runde ein Zwischenstand.'],
     ['users', 'Ein Team, eine Antwort', 'Einigt euch gemeinsam. Eine Person schreibt die Antwort auf den Zettel.'],
     ['clock', 'Die Uhr läuft mit', 'Unten läuft ein Zeitbalken – auch auf euren Handys. Ist er leer: Zettel abgeben.'],
-    ['mobile', 'Handy weg – bis zum Finale', 'Angemeldet seid ihr. Im Buzzer-Finale weckt es euch. Googeln gilt als Cyberangriff.'],
+    ['mobile', 'Handy weg – bis zum Finale', 'Angemeldet seid ihr. Im Buzzer-Finale weckt es euch.'],
   ]).map((r) => `<div class="rcard"><span class="circ sky">${icon(r[0])}</span><b>${r[1]}</b><p>${r[2]}</p></div>`).join('')}</div>`;
 
   const buzzPts = (quiz) => { const p = [...new Set(quiz.buzzer.flatMap((c) => c.cards.map((d) => d.pts)))].sort((a, b) => a - b); return p.length ? (p.length > 1 ? `${p[0]}–${p[p.length - 1]}` : String(p[0])) : '1–3'; };
@@ -188,11 +201,11 @@
   };
 
   S.buzzintro = ({ quiz }) => { const nc = quiz.buzzer.reduce((n, c) => n + c.cards.length, 0); return hdr('04', 'BUZZER', 'das Finale') + `<h1 class="h1">Jetzt wird gebuzzert – auf euren Handys</h1>
-    <p class="lead">${nc} Karten. Wer zuerst buzzert, sagt die Antwort laut.</p><div class="g2 sm">${[
+    <p class="lead">${nc} ${(quiz.meta || {}).buzzerSequence ? 'Fragen nacheinander' : 'Karten'}. Wer zuerst buzzert, sagt die Antwort laut.</p><div class="g2 sm">${[
     ['hand', 'Erst nach „Frei!“', 'Wer zu früh drückt, ist für diese Karte raus.'],
     ['check', 'Richtig', `Es gibt den Kartenwert: ${buzzPts(quiz)} ${buzzPts(quiz) === '1' ? 'Punkt' : 'Punkte'}.`],
     ['minus', 'Falsch', '1 Punkt Abzug, das nächste Team in der Reihe darf.'],
-    ['flag', 'Wer wählt?', 'Das letzte Team der Wertung wählt zuerst, dann reihum.'],
+    (quiz.meta || {}).buzzerSequence ? ['flag', 'Alle gegen alle', 'Keine Kartenwahl – die Fragen kommen der Reihe nach.'] : ['flag', 'Wer wählt?', 'Das letzte Team der Wertung wählt zuerst, dann reihum.'],
   ].map((r) => `<div class="rcard row"><span class="circ sky">${icon(r[0])}</span><div><b>${r[1]}</b><p>${r[2]}</p></div></div>`).join('')}</div>`; };
 
   function boardGrid(quiz, state) {
@@ -288,7 +301,7 @@
     const last = list.length ? list[list.length - 1] : null;
     return hdr('07', 'SIEGEREHRUNG', 'und die Preise gehen an') + `<div class="podium">
       ${col(1, aw.second, 'medal', 'second', 350, 2)}${col(0, aw.first, 'trophy', 'first', 440, 3)}${col(2, aw.third, 'star', 'third', 310, 1)}</div>
-      ${state.step >= 4 ? rva('sp', `<div class="special"><b>SONDERPREIS</b><span>${esc(aw.special)}${last && groups.length > 3 ? ` – <strong>${esc(last.name)}</strong>` : ''}</span></div>`) : ''}`;
+      ${state.step >= 4 && aw.special ? rva('sp', `<div class="special"><b>SONDERPREIS</b><span>${esc(aw.special)}${last && groups.length > 3 ? ` – <strong>${esc(last.name)}</strong>` : ''}</span></div>`) : ''}`;
   };
 
   // Danke-Folie; mit eigenem Bild (z. B. QR-Code) steht es groß rechts neben dem Text
@@ -319,7 +332,7 @@
       <div class="pmini">${list.map((e) => `<span style="--tc:${e.color}"><em>${e.rank}.</em><i></i>${esc(e.name)} <b>${e.pts}</b></span>`).join('')}</div></div>`;
   }
 
-  const TITLE_BG = new Set(['title', 'go', 'thanks', 'div']);
+  const TITLE_BG = new Set(['title', 'go', 'thanks', 'div', 'show']);
   function slide(ctx) {
     const item = ctx.flow[ctx.state.slide];
     const fn = S[item.type];

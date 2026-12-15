@@ -7,7 +7,7 @@
   let token = null; let teamId = null;
   let pending = false; // Buzz unterwegs
   let wake = null;
-  let myAns = { no: null, v: null }; // eigene Antwort zur laufenden Frage (Handy-Antworten)
+  let myAns = { no: null, v: null, b: null }; // eigene Antwort zur laufenden Frage (Handy-Antworten)
   let sending = false;
   try { token = localStorage.getItem(window.C.sk('asium_token')); teamId = localStorage.getItem(window.C.sk('asium_team')); } catch (e) { /* */ }
 
@@ -57,12 +57,12 @@
   $('game').addEventListener('contextmenu', (e) => { if (e.target.closest('#bz')) e.preventDefault(); }); // langes Drücken: kein Menü
 
   // ---------- Antworten (Hauptrunde auf dem Handy) ----------
-  async function sendAnswer(no, v) {
+  async function sendAnswer(no, v, bonus) {
     if (sending || !token) return;
     sending = true;
     try {
-      const r = await window.C.api('/api/team/answer', { token, no, v });
-      myAns = { no: r.no, v: r.v }; lastHtml = ''; render();
+      const r = await window.C.api('/api/team/answer', bonus != null ? { token, no, bonus } : { token, no, v });
+      myAns = { no: r.no, v: r.v, b: r.b || null }; lastHtml = ''; render();
       window.C.toast('Antwort gespeichert ✓'); if (navigator.vibrate) navigator.vibrate(40);
     } catch (err) { window.C.toast(err.message, true); }
     sending = false;
@@ -72,6 +72,12 @@
     sendAnswer(P.slide.no, Number(b.dataset.ans));
   });
   $('game').addEventListener('submit', (e) => {
+    if (e.target.id === 'bform') {
+      e.preventDefault();
+      const bt = $('bin').value.trim();
+      if (!bt) { window.C.toast('Bitte erst eine Begründung eingeben.', true); return; }
+      $('bin').blur(); sendAnswer(P.slide.no, null, bt); return;
+    }
     if (e.target.id !== 'aform') return;
     e.preventDefault();
     const v = $('ain').value.trim();
@@ -80,7 +86,7 @@
     sendAnswer(P.slide.no, v);
   });
   async function fetchMine() {
-    try { const r = await window.C.api('/api/team/mine', { token }); if (r.no != null) { myAns = { no: r.no, v: r.v }; lastHtml = ''; render(); } } catch (e) { /* */ }
+    try { const r = await window.C.api('/api/team/mine', { token }); if (r.no != null) { myAns = { no: r.no, v: r.v, b: r.b || null }; lastHtml = ''; render(); } } catch (e) { /* */ }
   }
   const ansText = (s, v) => (s.opts && v != null && v !== '' ? `${LET[v]}) ${s.opts[v]}` : String(v == null ? '' : v));
   function answerPanel(s) {
@@ -94,7 +100,9 @@
     }
     const stat = mine != null ? `<div class="astat ok">${icon('check')}<div><small>EURE ANTWORT</small><b>${esc(ansText(s, mine))}</b><span>Ändern geht bis zur Auflösung.</span></div></div>`
       : '<div class="astat">Noch keine Antwort abgegeben.</div>';
-    return `<div class="panel"><div class="lab">FRAGE ${s.no} VON ${s.total} · ${esc(s.cat)}</div><div class="q">${esc(s.q)}</div>${inp}${stat}${timerHtml()}</div>`;
+    const myB = myAns.no === s.no ? myAns.b : null;
+    const bon = s.bonusQ ? `<form id="bform" class="aform bform" data-no="${s.no}" autocomplete="off"><div class="hint2"><b class="mag">BONUS +${s.bonus || 1}</b> ${esc(s.bonusQ)}</div><input id="bin" maxlength="160" placeholder="Eure Begründung" enterkeyhint="send"><button class="btn pri">${myB ? 'Ändern' : 'Abschicken'}</button></form>${myB ? `<div class="astat ok">${icon('check')}<div><small>EURE BONUS-ANTWORT</small><b>${esc(myB)}</b></div></div>` : ''}` : '';
+    return `<div class="panel"><div class="lab">FRAGE ${s.no} VON ${s.total} · ${esc(s.cat)}</div><div class="q">${esc(s.q)}</div>${inp}${stat}${bon}${timerHtml()}</div>`;
   }
   function resultPanel(s, me) {
     const mine = myAns.no === s.no ? myAns.v : null;
@@ -216,10 +224,9 @@
     const html = meCard(me) + body(me);
     if (html !== lastHtml) {
       // getippte Antwort und Fokus über das Neuzeichnen retten
-      const old = $('ain'); const keep = old && { no: old.form.dataset.no, v: old.value, f: document.activeElement === old };
+      const keeps = ['ain', 'bin'].map((id) => { const o = $(id); return o && { id, no: o.form.dataset.no, v: o.value, f: document.activeElement === o }; }).filter(Boolean);
       $('game').innerHTML = html; lastHtml = html;
-      const n = $('ain');
-      if (n && keep && n.form.dataset.no === keep.no) { n.value = keep.v; if (keep.f) n.focus(); }
+      keeps.forEach((k) => { const n = $(k.id); if (n && n.form.dataset.no === k.no) { n.value = k.v; if (k.f) n.focus(); } });
     }
   }
 
@@ -270,7 +277,7 @@
       const me = teamId && P.teams.find((x) => x.id === teamId);
       const won = !!(me && (P.podium || []).some((x) => x.team === teamId));
       if (won && !prevPodium && prevType) { vib([300, 100, 300, 100, 600]); window.FX.confetti([me.color, '#fff', '#FFC93C'], 160); }
-      if (P.answerMode && (t === 'q' || t === 'a') && myAns.no !== P.slide.no && teamId) { myAns = { no: P.slide.no, v: null }; fetchMine(); }
+      if (P.answerMode && (t === 'q' || t === 'a') && myAns.no !== P.slide.no && teamId) { myAns = { no: P.slide.no, v: null, b: null }; fetchMine(); }
       if (P.answerMode && t === 'q' && (prevType !== 'q' || prevNo !== P.slide.no)) vib(80);
       prevOpen = b.open; prevFirst = f; prevType = t; prevPodium = won; prevNo = P.slide.no;
       render();

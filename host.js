@@ -98,7 +98,7 @@
       if (!phone) return '';
       const a = ans[t.id];
       const tag = sc[t.id] === undefined ? '' : man[t.id] ? '<em class="tag hand">von dir</em>' : '<em class="tag auto">automatisch</em>';
-      return `<div class="aline">${a ? `<b>${esc(aTxt(a))}</b>` : '<span class="muted">– noch keine Antwort –</span>'}${tag}</div>`;
+      return `<div class="aline">${a && a.v != null ? `<b>${esc(aTxt(a))}</b>` : '<span class="muted">– noch keine Antwort –</span>'}${a && a.b ? ` <span class="bon">Bonus: <b>${esc(a.b)}</b></span>` : ''}${tag}</div>`;
     };
     const head = phone ? `ANTWORTEN FRAGE ${q.no} · ${nAns}/${D.state.teams.length} ABGEGEBEN` : `PUNKTE FRAGE ${q.no} · ${done}/${D.state.teams.length} EINGETRAGEN`;
     const phint = phone ? 'Punkte werden automatisch vergeben. Zahl antippen = überstimmen, gleiche Zahl nochmal = zurück zur Automatik. Ohne Antwort gibt es beim Aufdecken 0.' : '';
@@ -205,7 +205,7 @@
       <div class="box"><h3>EINSTELLUNGEN</h3>
       <div class="tog"><span>Erwartete Teams <span class="small">(Zähler auf dem Beamer)</span></span><input class="num" type="number" min="1" max="30" id="expT" value="${D.state.settings.expectedTeams || 6}"></div>
       <div class="tog"><span>Neue Teams dürfen sich anmelden</span><button class="sw ${D.state.settings.joinOpen ? 'on' : ''}" data-set="joinOpen"></button></div>
-      <div class="tog"><span>Punktestand auf den Handys zeigen <span class="small">(beim Endstand automatisch aus)</span></span><button class="sw ${D.state.settings.phoneScores ? 'on' : ''}" data-set="phoneScores"></button></div>
+      <div class="tog"><span>Punktestand auf den Handys zeigen <span class="small">(beim Endstand automatisch aus)</span></span>${(D.quiz.meta || {}).phoneScores === false ? '<span class="small">in diesem Quiz aus</span>' : `<button class="sw ${D.state.settings.phoneScores ? 'on' : ''}" data-set="phoneScores"></button>`}</div>
       <div class="tog"><span>Fragen auch auf die Handys spiegeln <span class="small">(Standard: aus, Handys ruhen bis zum Buzzer-Finale)</span></span><button class="sw ${D.state.settings.mirrorQuestions ? 'on' : ''}" data-set="mirrorQuestions"></button></div></div>`;
   };
   V.flow = () => {

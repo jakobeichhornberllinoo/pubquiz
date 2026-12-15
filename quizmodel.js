@@ -55,10 +55,13 @@
     // Intro-Texte
     const si = src.intro || {};
     ['kicker', 'title', 'sub', 'meta'].forEach((k) => { out.intro.title[k] = str((si.title || {})[k]); });
+    if ((si.title || {}).hideFacts) out.intro.title.hideFacts = true;
+    if (si.show) out.intro.show = { kicker: str(si.show.kicker) || 'präsentiert', a: str(si.show.a) || 'WEIHNACHTS', b: str(si.show.b) || 'QUIZ', sub: str(si.show.sub) };
     out.intro.eilTitle = str(si.eilTitle) || 'Heute Abend: Diplomatie ohne Immunität';
     out.intro.eil = (Array.isArray(si.eil) ? si.eil : []).map((l) => [str(l[0]), str(l[1])]).filter((l) => l[0] || l[1]);
     out.intro.teamIdeas = (Array.isArray(si.teamIdeas) ? si.teamIdeas : []).map(str).filter(Boolean);
     ['first', 'second', 'third', 'special'].forEach((k) => { out.intro.awards[k] = str((si.awards || {})[k]) || out.intro.awards[k]; });
+    if (si.awards && 'special' in si.awards && !str(si.awards.special)) out.intro.awards.special = ''; // Sonderpreis bewusst weggelassen
     ['title', 'sub', 'meta'].forEach((k) => { out.intro.outro[k] = str((si.outro || {})[k]) || (k === 'title' ? out.intro.outro.title : ''); });
     if (str((si.outro || {}).img)) out.intro.outro.img = str(si.outro.img); // Bild auf der Danke-Folie, z. B. QR-Code
     // Bildfolien ganz am Anfang (z. B. Vorstellung des Vereins), als Bild-Adressen
@@ -115,7 +118,7 @@
         q.answerLetters = idx.map((k) => LET[k]).join(' – ');
       }
       const bonusQ = str(s.bonusQ);
-      if (bonusQ) { q.bonusQ = bonusQ; q.bonusA = str(s.bonusA); q.bonus = num(s.bonus, 1, 1, 5); if (!q.bonusA) warn(where, 'Die Bonus-Lösung fehlt.'); }
+      if (bonusQ) { q.bonusQ = bonusQ; q.bonusA = str(s.bonusA); q.bonus = num(s.bonus, 1, 1, 5); if (!q.bonusA) warn(where, 'Die Bonus-Lösung fehlt.'); const ba = (Array.isArray(s.bonusAccept) ? s.bonusAccept : []).map(str).filter(Boolean); if (ba.length) q.bonusAccept = ba; }
       ['fact', 'note'].forEach((k) => { const v = str(s[k]); if (v) q[k] = v; });
       return q;
     });

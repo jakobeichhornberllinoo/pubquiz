@@ -4,6 +4,7 @@
     const f = [];
     const add = (o) => f.push(o);
     (quiz.intro.slides || []).forEach((src, i) => add({ type: 'pic', idx: i, label: `Vorstellung ${i + 1}` }));
+    if (quiz.intro.show) add({ type: 'show', label: 'Show-Intro' });
     add({ type: 'title', label: 'Titel' });
     if ((quiz.intro.eil || []).length) add({ type: 'eil', label: 'Eilmeldung' });
     add({ type: 'join', label: 'Teams anmelden (QR)' });
@@ -52,7 +53,7 @@
       case 'tie_a': return 2;
       case 'spare': return 2;
       case 'final': return Math.max(teamCount, 1);
-      case 'ceremony': return 4;
+      case 'ceremony': return quiz && quiz.intro && quiz.intro.awards && !quiz.intro.awards.special ? 3 : 4;
       default: return 0;
     }
   }

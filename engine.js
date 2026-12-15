@@ -63,7 +63,7 @@
       const cd = cardInfo(G, b.card); const cat = quiz.buzzer.find((c) => c.key === b.card.split(':')[1]);
       if (cd) card = { cat: cat.name, pts: cd.pts, type: cd.type, q: cd.q, hints: cd.hints ? cd.hints.slice(0, b.hint) : null, answer: b.reveal ? cd.answer : null };
     }
-    const showScores = state.settings.phoneScores && !['final', 'ceremony'].includes(item.type);
+    const showScores = state.settings.phoneScores && (quiz.meta || {}).phoneScores !== false && !['final', 'ceremony'].includes(item.type);
     const rk = Flow.ranking(state, quiz);
     // Siegerehrung: welche Plätze schon aufgedeckt sind (für die Gewinner-Animation auf dem Handy)
     const podium = [];
@@ -127,6 +127,12 @@
       return false;
     });
   }
+  // Bonus-Begründung: Stichwort irgendwo im Text oder ähnliche Wortfolge (Moderation kann überstimmen)
+  function matchBonus(q, v) {
+    const a = norm(v); if (!a) return false;
+    const kws = (q.bonusAccept || []).map(norm).filter(Boolean);
+    return kws.some((k) => a.includes(k)) || matchOpen({ answer: q.bonusA, accept: q.bonusAccept }, v);
+  }
   // Zahl aus einer Handy-Eingabe: „1.340“, „1,5“, „182 Tsd.“, „5 %“, „2,9 Billionen“
   function parseNum(v) {
     let s = String(v == null ? '' : v).toLowerCase().replace(/\s+/g, '');
@@ -153,8 +159,10 @@
       d.forEach((x) => set(x.id, x.d === dists[0] ? (q.pts || 2) : x.d === dists[1] ? 1 : 0));
     } else {
       Object.entries(ans).forEach(([id, a]) => {
-        const ok = q.opts ? Number(a.v) === q.correct : matchOpen(q, a.v);
-        set(id, ok ? (q.pts || 1) : 0);
+        const has = a.v != null && a.v !== '';
+        const ok = has && (q.opts ? Number(a.v) === q.correct : matchOpen(q, a.v));
+        const bon = q.bonusQ && a.b && matchBonus(q, a.b) ? (q.bonus || 1) : 0;
+        set(id, (ok ? (q.pts || 1) : 0) + bon);
       });
     }
   }
@@ -190,7 +198,14 @@
     if (it.type === 'q') { const q = Flow.question(G.quiz, it.no); st.timer = { dur: (q && q.time) || 60, endsAt: null, left: (q && q.time) || 60 }; }
     // Handy-Antworten: die Minute läuft sofort los (Antworten bleiben trotzdem bis zur Auflösung offen)
     if (it.type === 'q' && Flow.phone(G.quiz) && n !== i0) st.timer.endsAt = G.now() + st.timer.dur * 1000;
+    if (it.type === 'board' && seqBuzz(G) && n !== i0 && !stepAtEnd) { const k = nextCard(G); if (k) resetBuzz(G, k); }
     if (it.type === 'tie_q') st.timer = { dur: 45, endsAt: null, left: 45 };
+  }
+  // Buzzer ohne Kartenwahl: Karten in fester Reihenfolge
+  const seqBuzz = (G) => !!(G.quiz.meta || {}).buzzerSequence;
+  function nextCard(G) {
+    for (const c of G.quiz.buzzer || []) for (let i = 0; i < c.cards.length; i++) { const k = Flow.cardKey(c.key, i); if (!G.state.used[k]) return k; }
+    return null;
   }
   function resetBuzz(G, card) {
     G.state.buzz = { card, open: false, queue: [], out: [], early: [], reveal: false, hint: 1, wrong: [], judged: null };
@@ -212,8 +227,10 @@
         const cd = cardInfo(G, st.buzz.card);
         if (cd && cd.hints && st.buzz.hint < cd.hints.length && !st.buzz.reveal) { st.buzz.hint++; return; }
         if (!st.buzz.reveal) { st.buzz.reveal = true; st.buzz.open = false; return; }
+        if (seqBuzz(G)) { host.closeCard(G); const k = nextCard(G); if (k) { resetBuzz(G, k); return; } advanceTo(G, Flow.stepIndex(G.flow, st, G.quiz, st.slide, 1)); return; }
         st.buzz.card = null; st.buzz.open = false; return;
       }
+      if (it.type === 'board' && seqBuzz(G)) { const k = nextCard(G); if (k) { resetBuzz(G, k); return; } }
       if (st.step < curMax(G)) st.step++; else advanceTo(G, Flow.stepIndex(G.flow, st, G.quiz, st.slide, 1));
     },
     prev(G) {
@@ -392,21 +409,30 @@
       if (!Flow.phone(G.quiz)) throw new Error('In diesem Quiz wird auf Papier geantwortet.');
       const q = it.type === 'q' && Flow.question(G.quiz, it.no);
       if (!q || Number(b.no) !== q.no) throw new Error('Zu spät – die Antwortzeit für diese Frage ist vorbei.');
+      const key = 'q' + q.no;
+      st.answers[key] = st.answers[key] || {};
+      const prev = st.answers[key][t.id] || { v: null };
+      if (b.bonus != null) { // Bonus-Begründung, getrennt von der Hauptantwort
+        if (!q.bonusQ) throw new Error('Diese Frage hat keinen Bonus.');
+        const bt = String(b.bonus).replace(/\s+/g, ' ').trim().slice(0, 160);
+        if (!bt) throw new Error('Bitte eine Begründung eingeben.');
+        st.answers[key][t.id] = Object.assign({}, prev, { b: bt, at: prev.at || Number(b.at) || G.now() });
+        autoScore(G, q);
+        return { no: q.no, v: prev.v, b: bt };
+      }
       let v = String(b.v == null ? '' : b.v).replace(/\s+/g, ' ').trim().slice(0, 120);
       if (q.opts) { const i = Number(b.v); if (!(i >= 0 && i < q.opts.length)) throw new Error('Bitte eine Option wählen.'); v = i; }
       else if (!v) throw new Error('Bitte eine Antwort eingeben.');
-      const key = 'q' + q.no;
-      st.answers[key] = st.answers[key] || {};
-      st.answers[key][t.id] = { v, at: Number(b.at) || G.now() };
+      st.answers[key][t.id] = Object.assign({}, prev, { v, at: Number(b.at) || G.now() });
       autoScore(G, q);
-      return { no: q.no, v };
+      return { no: q.no, v, b: prev.b || null };
     },
     // eigene Antwort zur laufenden Frage (z. B. nach Neuladen des Handys)
     mine(G, b, t) {
       const it = G.flow[G.state.slide] || {};
       if (it.type !== 'q' && it.type !== 'a') return { no: null };
       const a = ((G.state.answers || {})['q' + it.no] || {})[t.id];
-      return { no: it.no, v: a ? a.v : null };
+      return { no: it.no, v: a ? a.v : null, b: a ? a.b || null : null };
     },
     leave(G, b, t, token) { delete G.state.tokens[token]; t.members = Math.max(0, (t.members || 1) - 1); },
   };

@@ -57,6 +57,7 @@
       const d = sec || 1.6; const n = Math.floor(d / 0.045);
       for (let i = 0; i < n; i++) noise(i * 0.045, 0.06, 0.06 + 0.22 * (i / n), 180 + 200 * Math.random(), 0.9);
     },
+    bells() { [1568, 1976, 2349, 3136, 2637, 3136].forEach((f, i) => { tone(f, i * 0.11, 0.9, 'sine', 0.09); tone(f * 2.01, i * 0.11, 0.4, 'sine', 0.03); }); noise(0, 0.8, 0.06, 9000, 0.4); },
     fanfare() {
       [[523, 0, 0.18], [659, 0.16, 0.18], [784, 0.32, 0.18], [1046, 0.5, 0.9]].forEach(([f, s, d]) => { tone(f, s, d, 'square', 0.12); tone(f / 2, s, d, 'triangle', 0.18); });
       [[784, 1.15, 0.16], [1046, 1.3, 1.1]].forEach(([f, s, d]) => { tone(f, s, d, 'square', 0.12); tone(f * 1.25, s, d, 'triangle', 0.1); });

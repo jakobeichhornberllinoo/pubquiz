@@ -305,3 +305,8 @@ body.xmas > * { position: relative; z-index: 1; }
 .srow .aline b { color: var(--yel); word-break: break-word; }
 .tag { font-style: normal; font-size: 11px; letter-spacing: 1px; padding: 2px 7px; border-radius: 8px; text-transform: uppercase; }
 .tag.auto { background: rgba(79,179,240,.2); color: var(--sky); } .tag.hand { background: rgba(240,77,184,.25); color: #fff; }
+
+.bform { margin-top: 16px; flex-wrap: wrap; }
+.bform .hint2 { flex-basis: 100%; margin: 0 0 6px; }
+.srow .aline .bon { color: var(--soft); margin-left: 8px; }
+.bform .hint2 { display: block; } .bform .hint2 b { margin-right: 6px; }
