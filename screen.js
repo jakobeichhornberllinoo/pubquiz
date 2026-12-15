@@ -118,10 +118,9 @@
     if (isNew) {
       if (item.type === 'show') {
         snd('drumroll', 2.3);
-        later(2400, () => { snd('hit'); snd('bells'); window.FX.burst(800, 260, '#F6C453', 90); });
-        later(3500, () => snd('whoosh'));
-        later(5300, () => { snd('hit'); snd('fanfare'); window.FX.confetti(['#E8364F', '#F6C453', '#2FA36B', '#ffffff'], 220); });
-        later(7600, () => snd('bells'));
+        later(2400, () => { snd('hit'); snd('jingle'); window.FX.burst(800, 260, '#F6C453', 90); });
+        later(5300, () => { snd('hit'); window.FX.confetti(['#E8364F', '#F6C453', '#2FA36B', '#ffffff'], 220); });
+        later(9200, () => snd('bells'));
       }
       if (item.type === 'div') { snd('whoosh'); later(300, () => snd('news')); busy(1300); }
       if (item.type === 'final' && st.teams.length) { [0, 1, 2].forEach((s) => later(s * 1000, () => snd('tock'))); later(3000, () => snd('whoosh')); busy(3000); }

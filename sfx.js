@@ -58,6 +58,14 @@
       for (let i = 0; i < n; i++) noise(i * 0.045, 0.06, 0.06 + 0.22 * (i / n), 180 + 200 * Math.random(), 0.9);
     },
     bells() { [1568, 1976, 2349, 3136, 2637, 3136].forEach((f, i) => { tone(f, i * 0.11, 0.9, 'sine', 0.09); tone(f * 2.01, i * 0.11, 0.4, 'sine', 0.03); }); noise(0, 0.8, 0.06, 9000, 0.4); },
+    jingle() {
+      const N = { C: 523.25, D: 587.33, E: 659.25, F: 698.46, G: 783.99 };
+      const mel = [['E',1],['E',1],['E',2],['E',1],['E',1],['E',2],['E',1],['G',1],['C',1.5],['D',.5],['E',4],
+        ['F',1],['F',1],['F',1.5],['F',.5],['F',1],['E',1],['E',1],['E',.5],['E',.5],['E',1],['D',1],['D',1],['E',1],['D',2],['G',2]];
+      const b = 0.21; let t = 0;
+      mel.forEach(([n, d]) => { const f = N[n]; tone(f, t, Math.max(.35, d * b * 1.6), 'sine', 0.2); tone(f * 2, t, .3, 'sine', 0.05); tone(f / 2, t, d * b, 'triangle', 0.08); t += d * b; });
+      for (let x = 0; x < t; x += b) noise(x, 0.07, 0.07, 9000, 0.6); // Schlittenschellen auf jedem Schlag
+    },
     fanfare() {
       [[523, 0, 0.18], [659, 0.16, 0.18], [784, 0.32, 0.18], [1046, 0.5, 0.9]].forEach(([f, s, d]) => { tone(f, s, d, 'square', 0.12); tone(f / 2, s, d, 'triangle', 0.18); });
       [[784, 1.15, 0.16], [1046, 1.3, 1.1]].forEach(([f, s, d]) => { tone(f, s, d, 'square', 0.12); tone(f * 1.25, s, d, 'triangle', 0.1); });
