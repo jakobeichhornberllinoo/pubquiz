@@ -63,6 +63,7 @@
     ['first', 'second', 'third', 'special'].forEach((k) => { out.intro.awards[k] = str((si.awards || {})[k]) || out.intro.awards[k]; });
     if (si.awards && 'special' in si.awards && !str(si.awards.special)) out.intro.awards.special = ''; // Sonderpreis bewusst weggelassen
     ['title', 'sub', 'meta'].forEach((k) => { out.intro.outro[k] = str((si.outro || {})[k]) || (k === 'title' ? out.intro.outro.title : ''); });
+    ['fair', 'pointsNote', 'timeNote'].forEach((k) => { if (str(si[k])) out.intro[k] = str(si[k]); });
     // Kommende Termine (Folie vor dem Dank)
     const dl = (Array.isArray(si.dates) ? si.dates : []).map((d) => ({ date: str(d.date), time: str(d.time), title: str(d.title), sub: str(d.sub) })).filter((d) => d.date && d.title);
     if (dl.length) out.intro.dates = dl;
@@ -110,6 +111,9 @@
       // Handy-Antworten: Zahlenwert der Schätzfrage und erlaubte Schreibweisen der offenen Frage
       if (type === 'est') { const v = Number(String(s.val == null ? '' : s.val).replace(',', '.')); if (String(s.val == null ? '' : s.val).trim() !== '' && isFinite(v)) q.val = v; }
       if (type === 'open') { const acc = (Array.isArray(s.accept) ? s.accept : []).map(str).filter(Boolean); if (acc.length) q.accept = acc; }
+      if (Array.isArray(s.parts)) { const ps = s.parts.map((p) => (Array.isArray(p) ? p : [p]).map(str).filter(Boolean)).filter((p) => p.length); if (ps.length) q.parts = ps; }
+      ['imgs', 'aimgs'].forEach((k) => { if (Array.isArray(s[k])) { const l = s[k].map(str).filter(Boolean); if (l.length) q[k] = l; } });
+      if (str(s.audio)) q.audio = str(s.audio);
       if (type === 'order') {
         const items = (Array.isArray(s.items) ? s.items : []).map((it) => ({ t: str(it && it.t), y: str(it && it.y) })).filter((it) => it.t || it.y).slice(0, MAX_OPTS);
         if (items.length < 2) { warn(where, 'Mindestens zwei Elemente nötig.'); while (items.length < 2) items.push({ t: '–', y: '' }); }

@@ -529,3 +529,38 @@ body.isfs #fsBtn { display: none; }
 .drow p { margin: 8px 0 0; color: var(--soft); font-size: 24px; }
 .dfoot { position: absolute; left: 80px; bottom: 110px; font-size: 24px; color: var(--soft); }
 .dfoot b { color: #fff; }
+
+/* ---------- Tutorium: Fragen mit Bildern/Ton, erst Antworten der Gruppen ---------- */
+.mq { position: absolute; left: 80px; right: 80px; top: 190px; bottom: 150px; display: flex; gap: 40px; }
+.mql { flex: 1 1 52%; display: flex; flex-direction: column; gap: 26px; min-width: 0; }
+.qt2 { margin: 0; line-height: 1.22; font-weight: bold; }
+.mq .ybox.st { position: static; margin-top: auto; }
+.aud { display: flex; align-items: center; gap: 16px; background: var(--card); border-radius: 16px; padding: 14px 20px; }
+.aud .ic { font-size: 34px; color: var(--yel); }
+.aud audio { flex: 1; height: 54px; }
+.mqr { flex: 1 1 48%; display: grid; gap: 14px; min-width: 0; }
+.mqr.n2, .aimgs.n2 { grid-template-columns: 1fr 1fr; }
+.mqr.n3, .mqr.n4, .aimgs.n3, .aimgs.n4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.mqr img, .aimgs img { width: 100%; height: 100%; object-fit: contain; min-height: 0; border-radius: 12px; background: rgba(255,255,255,.04); }
+.aslide.af .afa { position: absolute; left: 80px; right: 120px; top: 300px; }
+.aslide.af .afa.wimg { right: 640px; }
+.aslide.af .afa .ans { position: static; min-height: 0; padding: 18px 30px; }
+.aslide.af .afa .ans strong { font-size: 38px; } .aslide.af .afa .ans strong.smaller { font-size: 26px; }
+.aimgs { position: absolute; right: 80px; top: 300px; width: 520px; height: 260px; display: grid; gap: 10px; }
+.rlist { position: absolute; left: 80px; right: 120px; top: 320px; background: var(--card); border-radius: 18px; padding: 16px 26px; display: flex; flex-direction: column; gap: 8px; }
+.aslide.af.rev .rlist { top: auto; bottom: 90px; }
+.aslide.af.rev.wimg .rlist { right: 640px; }
+.rlist .rh { color: var(--yel); letter-spacing: 4px; font-size: 17px; margin-bottom: 4px; }
+.rrow { display: flex; align-items: center; gap: 16px; padding: 10px 16px; border-radius: 12px; background: rgba(255,255,255,.06); font-size: 28px; }
+.rrow i { width: 16px; height: 16px; border-radius: 50%; background: var(--tc); flex: none; }
+.rrow > b { flex: 0 0 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rrow span { flex: 1; color: #fff; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.rrow span.sm { font-size: 21px; }
+.rrow em { font-style: normal; font-family: var(--head); font-size: 26px; flex: none; }
+.rrow.ok { background: var(--ok); color: #053; } .rrow.ok span { color: #053; }
+.rrow.no { opacity: .7; }
+.aslide.af.rev .rrow { font-size: 22px; padding: 7px 14px; } .aslide.af.rev .rrow span.sm { font-size: 18px; }
+/* Tutorium ohne ASIUM-Marke */
+#stage.plain .logo, #stage.plain .foot { display: none; }
+.picw video { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
+.mq .ybox.st { position: static; left: auto; right: auto; bottom: auto; top: auto; height: auto; min-height: 0; padding: 22px 28px; align-items: center; } .mq .ybox.st span { line-height: 1.3; }

@@ -19,8 +19,10 @@
       });
       add({ type: 'score', round: r.no, label: `Zwischenstand nach Runde ${r.no}` });
     });
-    add({ type: 'buzzintro', label: 'Buzzer-Finale: Regeln' });
-    add({ type: 'board', label: 'Buzzer-Finale: Kartenwahl' });
+    if ((quiz.buzzer || []).some((c) => c.cards.length)) {
+      add({ type: 'buzzintro', label: 'Buzzer-Finale: Regeln' });
+      add({ type: 'board', label: 'Buzzer-Finale: Kartenwahl' });
+    }
     add({ type: 'tie_q', label: 'Stechfrage' });
     add({ type: 'tie_a', label: 'Stechfrage: Lösung' });
     add({ type: 'final', label: 'Endstand' });
@@ -36,6 +38,7 @@
   const phone = (quiz) => !!(quiz.meta && quiz.meta.phoneAnswers);
   // Lösungsfolie: Lösung (1), ggf. Bonus, dann wer richtig lag (nur mit Handy-Antworten), dann „Wusstet ihr“
   function aSteps(quiz, q) {
+    if (phone(quiz) && (quiz.meta || {}).answersFirst) { const t = { res: 0, ans: 1 }; let m = 1; if (q.bonusQ) t.bonus = ++m; if (q.fact) t.fact = ++m; return t; }
     const s = { ans: 1 }; let n = 1;
     if (q.bonusQ) s.bonus = ++n;
     if (phone(quiz)) s.res = ++n;
@@ -49,7 +52,7 @@
       case 'a': {
         const q = question(quiz, item.no);
         if (!q) return 0;
-        return 1 + (q.bonusQ ? 1 : 0) + (phone(quiz) ? 1 : 0) + (q.fact ? 1 : 0);
+        return Math.max(...Object.values(aSteps(quiz, q)));
       }
       case 'tie_a': return 2;
       case 'spare': return 2;

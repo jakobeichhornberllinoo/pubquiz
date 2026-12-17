@@ -78,7 +78,7 @@
       if (state.step >= 4 && last && groups.length > 3) podium.push({ team: last.id, place: last.rank, award: aw.special, special: true });
     }
     return {
-      slide, mirror, answerMode, podium, theme: (quiz.meta && quiz.meta.theme) || '',
+      slide, mirror, answerMode, podium, theme: (quiz.meta && quiz.meta.theme) || '', brand: (quiz.meta && quiz.meta.brand) || null,
       pause: state.pause,
       timer: state.timer,
       teams: state.teams.map((t) => {
@@ -160,8 +160,12 @@
     } else {
       Object.entries(ans).forEach(([id, a]) => {
         const has = a.v != null && a.v !== '';
-        const ok = has && (q.opts ? Number(a.v) === q.correct : matchOpen(q, a.v));
         const bon = q.bonusQ && a.b && matchBonus(q, a.b) ? (q.bonus || 1) : 0;
+        if (q.parts && q.parts.length && !q.opts) { // mehrteilige Antwort: je erkanntem Teil anteilig Punkte
+          const hit = has ? q.parts.filter((p) => matchBonus({ bonusA: p[0], bonusAccept: p }, a.v)).length : 0;
+          set(id, Math.min(q.pts || 1, Math.round(hit * (q.pts || 1) / q.parts.length)) + bon); return;
+        }
+        const ok = has && (q.opts ? Number(a.v) === q.correct : matchOpen(q, a.v));
         set(id, (ok ? (q.pts || 1) : 0) + bon);
       });
     }
@@ -420,7 +424,7 @@
         autoScore(G, q);
         return { no: q.no, v: prev.v, b: bt };
       }
-      let v = String(b.v == null ? '' : b.v).replace(/\s+/g, ' ').trim().slice(0, 120);
+      let v = String(b.v == null ? '' : b.v).replace(/\s+/g, ' ').trim().slice(0, 200);
       if (q.opts) { const i = Number(b.v); if (!(i >= 0 && i < q.opts.length)) throw new Error('Bitte eine Option wählen.'); v = i; }
       else if (!v) throw new Error('Bitte eine Antwort eingeben.');
       st.answers[key][t.id] = Object.assign({}, prev, { v, at: Number(b.at) || G.now() });
