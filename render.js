@@ -35,7 +35,7 @@
   const S = {};
   // Bildfolie (z. B. Vereinsvorstellung), bildschirmfüllend
   S.pic = ({ quiz, item }) => { const src = (quiz.intro.slides || [])[item.idx] || '';
-    return /\.(mp4|webm|mov)$/i.test(src) ? `<div class="picw"><video src="${esc(src)}" autoplay playsinline preload="auto"></video></div>` : `<div class="picw"><img src="${esc(src)}" alt=""></div>`; };
+    return /\.(mp4|webm|mov)$/i.test(src) ? `<div class="picw"><video src="${esc(src)}" playsinline preload="auto"></video></div>` : `<div class="picw"><img src="${esc(src)}" alt=""></div>`; };
   const phone = (quiz) => window.Flow.phone(quiz);
   const xmas = (quiz) => /\bxmas\b/.test((quiz.meta || {}).theme || '');
   // Show-Intro: Spot an, Logo, Schriftzug fällt Buchstabe für Buchstabe, Stempel – Ablauf rein per CSS

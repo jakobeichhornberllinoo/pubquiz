@@ -183,6 +183,7 @@
       const last = rq.length && rq[rq.length - 1].no === q.no;
       return gateTop + qBox(q, true) + scoreBox(q) + (st.gate ? '' : roundBox(q.round, last && it.type === 'a'));
     }
+    if (it.type === 'pic' && /\.(mp4|webm|mov)$/i.test((D.quiz.intro.slides || [])[it.idx] || '')) return `<div class="box"><h3>VIDEO</h3><div class="medbar"><b>${icon('bell')} Video auf dem Beamer – startet erst auf Knopfdruck</b><div><button data-media="play" class="mplay">▶ Abspielen</button><button data-media="pause">⏸ Pause</button><button data-media="restart">⟲ Von vorn</button></div></div></div>` + rankBox();
     if (it.type === 'final' || it.type === 'ceremony') return (F.podiumTies(st, D.quiz).length ? tieBox() : '') + rankBox();
     if (it.type === 'board' || it.type === 'buzzintro') return buzzBox() + rankBox();
     if (it.type === 'join') return `<div class="box"><h3>ANMELDUNG</h3><div class="small">Handys: <span class="link">${esc(D.joinUrl)}</span></div><div style="margin-top:8px">${st.teams.length} Teams angemeldet.</div></div>` + V.teams();
