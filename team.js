@@ -269,7 +269,7 @@
       const finale = t === 'buzzintro' || t === 'board';
       if (finale && prevType && !['buzzintro', 'board'].includes(prevType)) vib([200, 100, 200, 100, 400]);
       document.body.classList.toggle('buzzing', finale);
-      document.body.classList.toggle('xmas', P.theme === 'xmas');
+      document.body.classList.toggle('xmas', /\bxmas\b/.test(P.theme || ''));
       if (P.brand) { const k = document.querySelector('.ph-top .k'); const tt = document.querySelector('.ph-top .t'); const lg = document.querySelector('.ph-top img'); if (k) k.textContent = P.brand.k || ''; if (tt) tt.textContent = P.brand.t || ''; if (lg && P.brand.noLogo) lg.style.display = 'none'; }
       if (b.open && !prevOpen) vib(150);
       const f = b.queue.length ? b.queue[0].team : null;

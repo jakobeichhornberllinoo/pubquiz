@@ -37,7 +37,7 @@
   S.pic = ({ quiz, item }) => { const src = (quiz.intro.slides || [])[item.idx] || '';
     return /\.(mp4|webm|mov)$/i.test(src) ? `<div class="picw"><video src="${esc(src)}" autoplay playsinline preload="auto"></video></div>` : `<div class="picw"><img src="${esc(src)}" alt=""></div>`; };
   const phone = (quiz) => window.Flow.phone(quiz);
-  const xmas = (quiz) => (quiz.meta || {}).theme === 'xmas';
+  const xmas = (quiz) => /\bxmas\b/.test((quiz.meta || {}).theme || '');
   // Show-Intro: Spot an, Logo, Schriftzug fällt Buchstabe für Buchstabe, Stempel – Ablauf rein per CSS
   S.show = ({ quiz }) => { const sh = quiz.intro.show || {};
     const letters = [...(sh.a || 'WEIHNACHTS')].map((c, i) => `<i style="--d:${(4.1 + i * 0.09).toFixed(2)}s">${esc(c)}</i>`).join('');
@@ -125,7 +125,7 @@
       return qHeader(q, quiz, false, state) + body + timer();
     }
     if ((q.imgs || q.audio) && q.type === 'open') { // Frage mit Bildern und/oder Hörbeispiel
-      return qHeader(q, quiz, false, state) + `<div class="mq"><div class="mql"><h1 class="qt2 ${q.q.length > 110 ? 'q-s' : 'q-m'}">${esc(q.q)}</h1>${q.audio ? `<div class="aud">${icon('bell')}<audio controls preload="auto" src="${esc(q.audio)}"></audio></div>` : ''}<div class="ybox st">${icon('mobile')}<div><b>EURE ANTWORT</b><span>Gemeinsam einigen und aufs Handy tippen.</span></div></div></div>${q.imgs ? `<div class="mqr n${Math.min(q.imgs.length, 4)}">${q.imgs.map((s) => `<img src="${esc(s)}" alt="">`).join('')}</div>` : ''}</div>` + timer();
+      return qHeader(q, quiz, false, state) + `<div class="mq"><div class="mql"><h1 class="qt2 ${q.q.length > 110 ? 'q-s' : 'q-m'}">${esc(q.q)}</h1>${q.audio ? `<div class="aud" data-audio="${esc(q.audio)}">${icon('bell')}<div class="audslot"></div></div>` : ''}<div class="ybox st">${icon('mobile')}<div><b>EURE ANTWORT</b><span>Gemeinsam einigen und aufs Handy tippen.</span></div></div></div>${q.imgs ? `<div class="mqr n${Math.min(q.imgs.length, 4)}">${q.imgs.map((s) => `<img src="${esc(s)}" alt="">`).join('')}</div>` : ''}</div>` + timer();
     }
     body = `<h1 class="qt ${qsize(q.q)}">${esc(q.q)}</h1>`;
     if (q.type === 'mc' || q.type === 'tf') body += optGrid(q, 'q');

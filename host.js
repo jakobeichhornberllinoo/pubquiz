@@ -76,6 +76,7 @@
   }
   function qBox(q, withNote) {
     return `<div class="box"><h3>FRAGE ${q.no} · ${esc(q.cat)} · ${q.pts} P${q.bonus ? ` + ${q.bonus} Bonus` : ''}</h3><div class="qq">${esc(q.q)}</div>
+      ${q.audio ? `<div class="medbar"><b>${icon('bell')} Hörbeispiel auf dem Beamer</b><div><button data-media="play" class="mplay">▶ Abspielen</button><button data-media="pause">⏸ Pause</button><button data-media="restart">⟲ Von vorn</button></div></div>` : ''}
       <div class="sol"><b>Lösung:</b> ${esc(solutionText(q))}${q.bonusQ ? `<br><b>Bonus:</b> ${esc(q.bonusQ)} → ${esc(q.bonusA)}` : ''}</div>
       ${withNote && q.note ? `<div class="note">${icon('bulb')} ${esc(q.note)}</div>` : ''}</div>`;
   }
@@ -97,11 +98,12 @@
     const aLine = (t) => {
       if (!phone) return '';
       const a = ans[t.id];
-      const tag = sc[t.id] === undefined ? '' : man[t.id] ? '<em class="tag hand">von dir</em>' : '<em class="tag auto">automatisch</em>';
+      const tag = manual ? (sc[t.id] === undefined ? (a ? '<em class="tag open">noch bewerten</em>' : '') : '<em class="tag hand">bewertet</em>') : sc[t.id] === undefined ? '' : man[t.id] ? '<em class="tag hand">von dir</em>' : '<em class="tag auto">automatisch</em>';
       return `<div class="aline">${a && a.v != null ? `<b>${esc(aTxt(a))}</b>` : '<span class="muted">– noch keine Antwort –</span>'}${a && a.b ? ` <span class="bon">Bonus: <b>${esc(a.b)}</b></span>` : ''}${tag}</div>`;
     };
     const head = phone ? `ANTWORTEN FRAGE ${q.no} · ${nAns}/${D.state.teams.length} ABGEGEBEN` : `PUNKTE FRAGE ${q.no} · ${done}/${D.state.teams.length} EINGETRAGEN`;
-    const phint = phone ? 'Punkte werden automatisch vergeben. Zahl antippen = überstimmen, gleiche Zahl nochmal = zurück zur Automatik. Ohne Antwort gibt es beim Aufdecken 0.' : '';
+    const manual = !!(D.quiz.meta || {}).manualScoring;
+    const phint = phone && manual ? 'Du bewertest: Punktzahl antippen (gleiche Zahl nochmal = wieder leer). Geht schon, während die Antworten reinkommen. Gruppen ohne Antwort bekommen beim Weiterklicken automatisch 0.' : phone ? 'Punkte werden automatisch vergeben. Zahl antippen = überstimmen, gleiche Zahl nochmal = zurück zur Automatik. Ohne Antwort gibt es beim Aufdecken 0.' : '';
     return `<div class="box"><h3>${head}</h3>${hint || phint ? `<div class="small">${[phint, hint].filter(Boolean).join(' ')}</div>` : ''}
       ${D.state.teams.map((t) => `<div class="srow ${phone ? 'wa' : ''}"><div class="tn"><span class="dot" style="--tc:${t.color}"></span><span>${esc(t.name)}</span></div>
         <div class="vals">${vals.map((v) => `<button data-sc="${key}|${t.id}|${v}" class="${sc[t.id] === v ? 'on' : ''} ${v === 0 ? 'zero' : ''}">${v}</button>`).join('')}</div>
@@ -263,7 +265,8 @@
       const [key, team, v] = d.sc.split('|');
       const cur = (D.state.scores[key] || {})[team];
       act('score', { key, team, value: cur === Number(v) ? null : Number(v) });
-    } else if (d.card) act('card', { card: d.card });
+    } else if (d.media) act('media', { cmd: d.media });
+    else if (d.card) act('card', { card: d.card });
     else if (d.free) { if (confirm('Diese Karte wieder freigeben? Ihre Buzzer-Punkte werden gelöscht.')) act('freeCard', { card: d.free }); }
     else if (d.b) {
       if (d.b === 'ok') act('judge', { ok: true });

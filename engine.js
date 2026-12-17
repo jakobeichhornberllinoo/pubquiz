@@ -46,7 +46,7 @@
       const q = Flow.question(quiz, item.no); const key = 'q' + item.no;
       // wer schon geantwortet hat (ohne Inhalt); Punkte erst, wenn der Beamer zeigt, wer richtig lag
       slide.answered = Object.keys((state.answers || {})[key] || {});
-      if (q && item.type === 'a' && state.step >= Flow.aSteps(quiz, q).res) slide.res = Object.assign({}, state.scores[key] || {});
+      if (q && item.type === 'a' && state.step >= (quiz.meta.answersFirst ? Flow.aSteps(quiz, q).ans : Flow.aSteps(quiz, q).res)) slide.res = Object.assign({}, state.scores[key] || {});
     }
     if (mirror && (item.type === 'q' || item.type === 'a')) {
       const q = Flow.question(quiz, item.no);
@@ -148,6 +148,7 @@
   }
   // Punkte für eine Frage aus den Antworten neu berechnen; von Hand gesetzte Punkte bleiben unangetastet
   function autoScore(G, q) {
+    if ((G.quiz.meta || {}).manualScoring) { G.state.scores['q' + q.no] = G.state.scores['q' + q.no] || {}; return; } // nur Handbewertung
     const st = G.state; const key = 'q' + q.no;
     const ans = (st.answers || {})[key] || {}; const man = (st.manual || {})[key] || {};
     st.scores[key] = st.scores[key] || {};
@@ -174,7 +175,9 @@
   function lockAnswers(G, q) {
     const st = G.state; const key = 'q' + q.no;
     st.scores[key] = st.scores[key] || {};
-    st.teams.forEach((t) => { if (st.scores[key][t.id] === undefined) st.scores[key][t.id] = 0; });
+    const ans = (st.answers || {})[key] || {}; const manual = (G.quiz.meta || {}).manualScoring;
+    // bei Handbewertung bekommen nur Teams ohne Antwort automatisch 0, der Rest wartet auf die Moderation
+    st.teams.forEach((t) => { if (st.scores[key][t.id] === undefined && !(manual && ans[t.id] && ans[t.id].v != null && ans[t.id].v !== '')) st.scores[key][t.id] = 0; });
   }
   // Zwischenstand erst, wenn alle Punkte der Runde eingetragen sind (oder die Moderation freigibt)
   function gateAt(G, n) {
@@ -304,6 +307,11 @@
       if ('joinHost' in b) s.joinHost = String(b.joinHost || '').trim();
       if ('volume' in b) s.volume = Math.max(0, Math.min(1, Number(b.volume) || 0));
       if ('expectedTeams' in b) s.expectedTeams = Math.max(1, Math.min(30, Math.round(Number(b.expectedTeams) || 6)));
+    },
+    // Hörbeispiel/Video auf dem Beamer fernsteuern (z. B. vom iPad)
+    media(G, b) {
+      const cmd = ['play', 'pause', 'restart'].includes(b.cmd) ? b.cmd : 'play';
+      G.state.media = { cmd, n: ((G.state.media && G.state.media.n) || 0) + 1, slide: G.state.slide };
     },
     // Buzzer
     card(G, b) {

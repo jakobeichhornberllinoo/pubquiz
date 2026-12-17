@@ -8,6 +8,28 @@
   let D = null;
   let lastHtml = '', lastOvl = '';
   let lastSlide = -1;
+  // Hörbeispiele: ein festes <audio> außerhalb des neu gezeichneten Inhalts, damit neue Antworten den Ton nicht abbrechen
+  const aud = document.createElement('audio'); aud.controls = true; aud.preload = 'auto'; aud.id = 'qaudio'; aud.hidden = true;
+  document.getElementById('stage').appendChild(aud);
+  let mediaN = null;
+  function placeAudio(st) {
+    const slot = content.querySelector('.aud[data-audio] .audslot');
+    if (!slot) { if (!aud.hidden) { aud.pause(); aud.hidden = true; } return; }
+    const src = slot.parentNode.getAttribute('data-audio');
+    if (aud.getAttribute('src') !== src) { aud.pause(); aud.setAttribute('src', src); aud.load(); }
+    let x = 0, y = 0; for (let el = slot; el && el !== stage; el = el.offsetParent) { x += el.offsetLeft; y += el.offsetTop; }
+    Object.assign(aud.style, { left: x + 'px', top: y + 'px', width: slot.offsetWidth + 'px' }); aud.hidden = false;
+  }
+  function applyMedia(st) {
+    const m = st.media;
+    if (mediaN === null) { mediaN = m ? m.n : 0; return; } // alte Befehle nach Neuladen nicht wiederholen
+    if (!m || m.n === mediaN) return; mediaN = m.n;
+    if (m.slide !== st.slide) return;
+    const el = !aud.hidden ? aud : content.querySelector('video');
+    if (!el) return;
+    if (m.cmd === 'pause') el.pause();
+    else { if (m.cmd === 'restart') el.currentTime = 0; el.muted = false; const p = el.play(); if (p && p.catch) p.catch((e) => window.C && window.C.toast && window.C.toast('Ton blockiert – einmal auf den Beamer klicken: ' + e.message, true)); }
+  }
   let seen = new Set();
   let lastQr = '';
   const PREVIEW = new URLSearchParams(location.search).has('preview');
@@ -93,6 +115,7 @@
       fitText(content);
       if (item.type === 'score') setupFlip(isNew);
     }
+    placeAudio(st); applyMedia(st);
     const o = window.Render.gate(ctx) + window.Render.pause(ctx);
     if (o !== lastOvl) { ovl.innerHTML = o; lastOvl = o; }
     const qr = $('qr');

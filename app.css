@@ -310,3 +310,10 @@ body.xmas > * { position: relative; z-index: 1; }
 .bform .hint2 { flex-basis: 100%; margin: 0 0 6px; }
 .srow .aline .bon { color: var(--soft); margin-left: 8px; }
 .bform .hint2 { display: block; } .bform .hint2 b { margin-right: 6px; }
+
+.medbar { margin: 12px 0; padding: 12px 14px; border-radius: 12px; background: var(--navy); border: 2px solid var(--yel); }
+.medbar b { display: block; margin-bottom: 10px; color: var(--yel); }
+.medbar div { display: flex; gap: 8px; flex-wrap: wrap; }
+.medbar button { flex: 1; min-width: 110px; padding: 16px 10px; border-radius: 12px; background: var(--card2); font-weight: bold; font-size: 18px; }
+.medbar button.mplay { background: var(--mag); }
+.tag.open { background: var(--yel); color: #0A2864; }
